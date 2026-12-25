@@ -152,6 +152,19 @@ export default function App() {
           </div>
         </nav>
 
+        <div className="tabbar" role="navigation" aria-label="Quick menu">
+          {[["dashboard", "Home"], ["properties", "Properties"], ["tenants", "Tenants"], ["payments", "Payments"]]
+            .filter(([k]) => allowed.includes(k)).map(([k, l]) => {
+              const on = current === k || (k === "properties" && current === "property");
+              return (
+                <button key={k} className={on ? "on" : ""} aria-current={on ? "page" : undefined} onClick={() => go(k)}>
+                  <Icon name={k} />{l}
+                </button>
+              );
+            })}
+          <button onClick={() => setMenuOpen(true)}><Icon name="menu" />More</button>
+        </div>
+
         <main>
           {me.role === "admin" && d.workspace_settings.length === 0 && current !== "settings" && (
             <div className="banner gain">

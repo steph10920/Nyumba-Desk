@@ -16,7 +16,7 @@ export default function DataTable({ cols, rows, empty = "Nothing here yet.", act
             <tbody>
               {shown.map((r) => (
                 <tr key={r.id}>
-                  {cols.map(([h, f]) => <td key={h}>{f(r)}</td>)}
+                  {cols.map(([h, f]) => <td key={h} data-label={h}>{f(r)}</td>)}
                   {actions && <td className="acts">{actions(r)}</td>}
                 </tr>
               ))}

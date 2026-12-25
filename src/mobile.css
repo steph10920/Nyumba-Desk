@@ -1,0 +1,53 @@
+/* Phone layout. Loaded last so it wins over index.css and theme.css. */
+.tabbar { display: none; }
+
+@media screen and (max-width: 720px) {
+  :root { --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+          --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
+  body { font-size: 15px; overflow-x: hidden; }
+  .shell { display: block; }
+  .shell > nav { padding-top: calc(16px + var(--sat)); padding-bottom: calc(12px + var(--sab)); }
+  .topbar { padding: calc(10px + var(--sat)) 12px 10px; font-size: 18px; }
+  main { padding: 14px 14px calc(88px + var(--sab)); max-width: none; min-width: 0; }
+  main :is(h1, h2) { font-size: 21px; }
+  .pagehead, .titlerow { flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+
+  /* Bottom tabs */
+  .tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: var(--card); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + var(--sab)); }
+  .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center;
+    background: none; border: 0; border-radius: 12px; font-size: 11.5px; color: var(--muted); }
+  .tabbar button.on { color: var(--brand); font-weight: 700; background: color-mix(in srgb, var(--brand) 12%, transparent); }
+
+  /* Figures in two columns */
+  .kpis, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  :is(.stat, .kpi) { padding: 12px; border-radius: 14px; }
+  :is(.stat, .kpi) b { font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
+
+  /* List tables become one card per record */
+  .tablewrap:has(td[data-label]) { background: none; border: 0; box-shadow: none; overflow: visible; }
+  table:has(td[data-label]), table:has(td[data-label]) :is(tbody, tr, td) { display: block; width: 100%; }
+  table:has(td[data-label]) thead { display: none; }
+  table:has(td[data-label]) tr { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px; margin-bottom: 10px; }
+  .tablewrap td[data-label] { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 7px 0;
+    border-bottom: 1px solid var(--line); white-space: normal; text-align: right; overflow-wrap: anywhere; }
+  .tablewrap td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 13px; text-align: left; flex: none; }
+  .tablewrap td[data-label]:first-child { display: block; text-align: left; font-size: 16px; font-weight: 700; }
+  .tablewrap td[data-label]:first-child::before { content: none; }
+  .tablewrap td[data-label]:last-child { border-bottom: 0; }
+  .tablewrap td.acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 6px; white-space: normal; }
+  .tablewrap td.acts .link { margin: 0; padding: 9px 12px; }
+
+  /* Full-width, thumb-sized controls */
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px; min-height: 44px; min-width: 0; max-width: 100%; }
+  .search { max-width: none; }
+  .btn { min-height: 44px; }
+  form.add { flex-direction: column; align-items: stretch; }
+  form.add :is(label, input, select, textarea, .btn) { width: 100%; }
+  form.add input:is([type="checkbox"], [type="radio"]) { width: auto; }
+
+  /* Pop-ups slide up from the bottom */
+  .overlay { align-items: end; padding: 0; }
+  .modal { max-width: none; max-height: calc(92vh - var(--sat)); border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + var(--sab)); }
+}
+@media print { .tabbar { display: none !important; } }
