@@ -1,0 +1,31 @@
+import { createContext, useContext } from "react";
+
+export const ROLES = [
+  { value: "admin", label: "Admin", desc: "Full access, including adding users and changing access levels." },
+  { value: "manager", label: "Property manager", desc: "Manages properties, tenants, leases, bills and payments. Can't clear debts as losses or manage users." },
+  { value: "accountant", label: "Accountant", desc: "Records payments, bills and write-offs. Can view properties, tenants and leases but not change them." },
+  { value: "caretaker", label: "Caretaker", desc: "Views properties, units and tenants and manages maintenance requests. Can't see payments or bills." },
+];
+export const roleLabel = (r) => ROLES.find((x) => x.value === r)?.label || r;
+
+// Pages each role can open (this controls the menu; the database enforces the same rules)
+const PAGES = {
+  admin: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "reminders", "mpesa", "maintenance", "messages", "users", "settings"],
+  manager: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "reminders", "mpesa", "maintenance", "messages"],
+  accountant: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "reminders", "mpesa", "maintenance"],
+  caretaker: ["properties", "tenants", "maintenance"],
+};
+// Tables each role can add to, edit and delete from
+const WRITE = {
+  admin: ["properties", "units", "tenants", "leases", "payments", "charges", "write_offs", "maintenance", "invites"],
+  manager: ["properties", "units", "tenants", "leases", "payments", "charges", "maintenance"],
+  accountant: ["payments", "charges", "write_offs"],
+  caretaker: ["maintenance"],
+};
+export const pagesFor = (role) => PAGES[role] || [];
+
+const Ctx = createContext({ role: null, canWrite: () => false });
+export const PermProvider = ({ role, children }) => (
+  <Ctx.Provider value={{ role, canWrite: (table) => (WRITE[role] || []).includes(table) }}>{children}</Ctx.Provider>
+);
+export const usePerms = () => useContext(Ctx);

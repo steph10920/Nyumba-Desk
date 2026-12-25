@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Property Management Kenya</string>
+    <string name="title_activity_main">Property Management Kenya</string>
+    <string name="package_name">ke.propertymanagement.app</string>
+    <string name="custom_url_scheme">ke.propertymanagement.app</string>
+</resources>

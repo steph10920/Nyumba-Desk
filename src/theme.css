@@ -1,0 +1,58 @@
+/* Look and feel, written with Tailwind. Loaded after index.css, which keeps the layout. */
+@reference "tailwindcss";
+
+@media screen {
+  :root { --ink:#0f172a; --muted:#526077; --line:#e2e8f0; --bg:#f4f6fb; --card:#fff; --field:#fff;
+    --brand:#1d4ed8; --brand-hover:#1e40af; --brand-bright:#60a5fa; --brand-ink:#fff;
+    --side:#0b1730; --side-ink:#fff; --side-muted:#94a3c4; --side-line:#1e2d4f; }
+
+  body { @apply antialiased; font-size: 15px; }
+
+  /* Menu */
+  .shell nav { background: var(--side); border-color: var(--side-line); color: #fff; }
+  .shell nav :is(.brand, .brand-name, .me b, .iconbtn) { color: #fff; }
+  .shell nav :is(.navlabel, .me span:not(.avatar)) { color: var(--side-muted); }
+  .shell nav .navitem { @apply rounded-lg font-medium transition-colors; color: #cbd5e1; }
+  .shell nav .navitem:hover { @apply bg-white/10 text-white; }
+  .shell nav .navitem.on { @apply bg-blue-600 text-white shadow-md; }
+  .shell nav .me { border-color: var(--side-line); }
+
+  /* Headings */
+  main :is(h1, h2) { @apply text-2xl font-bold tracking-tight; color: var(--ink); }
+  .pagehead { @apply mb-6; }
+
+  /* Summary figures: the most important numbers, shown large */
+  :is(.stat, .kpi) { @apply rounded-2xl p-5 shadow-sm; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--brand); }
+  :is(.stat, .kpi) b { @apply mt-1 block text-3xl font-bold tabular-nums; }
+  .card { @apply rounded-2xl shadow-sm; border: 1px solid var(--line); }
+
+  /* Tables */
+  .tablewrap { @apply overflow-x-auto rounded-2xl shadow-sm; background: var(--card); border: 1px solid var(--line); }
+  th { @apply text-xs font-semibold uppercase tracking-wide; background: color-mix(in srgb, var(--brand) 6%, var(--card)); color: var(--muted); }
+  th, td { @apply px-4 py-3; }
+  tbody tr:hover { background: color-mix(in srgb, var(--brand) 5%, transparent); }
+  td b, .who b { @apply text-base font-semibold; }
+
+  /* Status badges stand out */
+  .badge { @apply inline-block rounded-full px-3 py-1 text-sm font-semibold; }
+  .badge.ok { @apply bg-emerald-100 text-emerald-800; }
+  .badge.bad { @apply bg-red-100 text-red-800; }
+  .badge.warn { @apply bg-amber-100 text-amber-800; }
+
+  /* Buttons and fields */
+  .btn { @apply cursor-pointer rounded-lg px-4 py-2.5 font-semibold shadow-sm transition; }
+  .btn:hover { background: var(--brand-hover); }
+  .btn:disabled { @apply cursor-not-allowed opacity-50; }
+  td.acts .link { @apply mb-1 mr-1 rounded-md px-2.5 py-1 text-sm font-medium no-underline; background: color-mix(in srgb, var(--brand) 9%, transparent); color: var(--brand); }
+  input:not([type="checkbox"], [type="radio"]), select, textarea { @apply rounded-lg px-3 py-2; border: 1px solid #cbd5e1; background: var(--field); color: var(--ink); }
+  :is(input, select, textarea, button):focus-visible { @apply outline-2 outline-offset-2 outline-blue-500; }
+  form.add label { @apply text-sm font-medium; }
+  .modal { @apply rounded-2xl shadow-2xl; }
+  .seg button.on { @apply rounded-md bg-blue-600 text-white; }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root { --ink:#e8edf8; --muted:#9fabc4; --line:#25324f; --bg:#0a1020; --card:#121b31; --field:#0e1629;
+    --brand:#7aa7ff; --brand-hover:#9bbcff; --brand-ink:#0a1020; }
+  input:not([type="checkbox"], [type="radio"]), select, textarea { border-color: #3a4a6e; }
+}
