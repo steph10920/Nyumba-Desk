@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Avatar from "../components/Avatar";
 import DataTable from "../components/DataTable";
 import { unitTypeLabel } from "../fields";
@@ -8,6 +9,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const capped = (n) => Math.min(Math.max(n, 0), 100) + "%";
 
 export default function Dashboard({ d, openProperty, go }) {
+  const [vacantIn, setVacantIn] = useState(""); // property id, "" means all
   const active = activeLeases(d);
   const month = thisMonth();
 
@@ -34,6 +36,8 @@ export default function Dashboard({ d, openProperty, go }) {
   const position = profit - loss - writeoffs;
   const vacant = d.units.filter((u) => !occupancy(d, u.id));
   const occupiedCount = d.units.length - vacant.length;
+  const vacantShown = vacantIn ? vacant.filter((u) => String(u.property_id) === vacantIn) : vacant;
+  const vacantRows = vacantIn ? vacantShown : vacantShown.slice(0, 10);
   const openMaint = d.maintenance.filter((m) => m.status !== "done").length;
   const overdue = stats.filter((s) => s.balance > 0).sort((a, b) => b.balance - a.balance);
   const expiring = active.filter((l) => l.end_date && daysUntil(l.end_date) <= 60).sort((a, b) => a.end_date.localeCompare(b.end_date));
@@ -189,13 +193,21 @@ export default function Dashboard({ d, openProperty, go }) {
       </div>
 
       <div className="card">
-        <div className="head"><h3>Vacant units <span className="count">{vacant.length}</span></h3></div>
+        <div className="head">
+          <h3>Vacant units <span className="count">{vacantShown.length}</span></h3>
+          <select value={vacantIn} onChange={(e) => setVacantIn(e.target.value)} aria-label="Show vacant units for property">
+            <option value="">All properties</option>
+            {d.properties.map((p) => (
+              <option key={p.id} value={p.id}>{p.name} ({vacant.filter((u) => u.property_id === p.id).length} vacant)</option>
+            ))}
+          </select>
+        </div>
         <DataTable
-          rows={vacant.slice(0, 10)}
-          empty="Every unit is occupied."
+          rows={vacantRows}
+          empty={vacantIn ? "No vacant units in this property." : "Every unit is occupied."}
           cols={[["Unit", (u) => unitName(d, u)], ["Type", (u) => unitTypeLabel(u.bedrooms)], ["Listed rent", (u) => money(u.rent)]]}
         />
-        {vacant.length > 10 && <p className="more">and {vacant.length - 10} more. See them on each property's page.</p>}
+        {vacantShown.length > vacantRows.length && <p className="more">and {vacantShown.length - vacantRows.length} more. Choose a property to see all of its vacant units.</p>}
       </div>
     </>
   );
