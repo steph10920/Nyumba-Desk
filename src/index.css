@@ -398,7 +398,7 @@ nav .me .avatar { background: var(--brand); color: #fff; }
 
 
 /* Tenancy agreement */
-.agreement { position: fixed; inset: 0; z-index: 100; overflow: auto; padding: 24px max(16px, calc(50% - 380px)); background: #fff; color: #000; line-height: 1.45; }
+.agreement { position: fixed; inset: 0; z-index: 100; overflow: auto; padding: calc(env(safe-area-inset-top, 0px) + 40px) max(16px, calc(50% - 380px)); background: #fff; color: #000; line-height: 1.45; }
 .agreement h3 { font-size: 1em; margin: 14px 0 4px; }
 .agreement p { margin: 3px 0; }
 .agreement .sign { margin-top: 28px; break-inside: avoid; }
@@ -679,3 +679,5 @@ dialog.popup::backdrop { background: rgb(5 20 12 / .6); backdrop-filter: blur(2p
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes bob { 0%, 100% { transform: translateY(0); opacity: .45; } 50% { transform: translateY(-6px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ring::before, .loader-icons svg { animation: none; } }
+.agree-edit { display: grid; gap: 10px; }
+.agree-edit input, .agree-edit textarea { display: block; width: 100%; }

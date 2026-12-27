@@ -10,8 +10,8 @@ export const roleLabel = (r) => ROLES.find((x) => x.value === r)?.label || r;
 
 // Pages each role can open (this controls the menu; the database enforces the same rules)
 const PAGES = {
-  admin: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "invoices", "deposits", "expenses", "reminders", "mpesa", "maintenance", "messages", "users", "settings"],
-  manager: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "invoices", "deposits", "expenses", "reminders", "mpesa", "maintenance", "messages"],
+  admin: ["dashboard", "properties", "tenants", "agreements", "leases", "bills", "payments", "invoices", "deposits", "expenses", "reminders", "mpesa", "maintenance", "messages", "users", "settings"],
+  manager: ["dashboard", "properties", "tenants", "agreements", "leases", "bills", "payments", "invoices", "deposits", "expenses", "reminders", "mpesa", "maintenance", "messages"],
   accountant: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "invoices", "deposits", "expenses", "reminders", "mpesa", "maintenance"],
   caretaker: ["properties", "tenants", "maintenance"],
 };
