@@ -1,3 +1,4 @@
+import { closePopups, notify } from "./popups";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
@@ -11,7 +12,7 @@ export async function shareFile(filename, text) {
     const { uri } = await Filesystem.writeFile({ path: filename, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
     await Share.share({ title: filename, files: [uri] });
   } catch (e) {
-    if (!/cancel/i.test(e?.message || "")) alert(`Could not export: ${e?.message || e}`);
+    if (!/cancel/i.test(e?.message || "")) notify(`Could not export: ${e?.message || e}`);
   }
 }
 
@@ -22,6 +23,7 @@ if (isNative) {
 
   // Back button: close a popup or menu, else go to the dashboard, else leave the app
   App.addListener("backButton", () => {
+    if (document.querySelector("dialog.popup")) return closePopups();
     if (document.querySelector('[role="dialog"], .modal')) return window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     const scrim = document.querySelector(".scrim");
     if (scrim) return scrim.click();

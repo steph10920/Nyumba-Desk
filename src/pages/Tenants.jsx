@@ -1,18 +1,22 @@
+import Documents from "../components/Documents";
+import MoveOut from "../components/MoveOut";
+import { DeleteButton, EditButton, Modal } from "../components/ui";
 import { Fragment, useState } from "react";
 import { Agreement } from "../components/Agreement";
 import AddForm from "../components/AddForm";
 import { supabase } from "../supabase";
-import NewTenant from "../components/NewTenant";
 import DataTable from "../components/DataTable";
-import DeleteButton from "../components/DeleteButton";
-import EditButton from "../components/EditButton";
-import Modal from "../components/Modal";
 import { TENANT_FIELDS } from "../fields";
 import { usePerms } from "../permissions";
 import { activeLeases, find, leaseStats, money, occupancy, unitName } from "../utils";
 
 const initials = (name = "") => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || "").join("") || "?";
 const hue = (name = "") => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+
+// The property is already chosen; the house and rent are set with "Assign house"
+function NewTenant({ propertyId, onDone }) {
+  return <AddForm table="tenants" fields={TENANT_FIELDS} defaults={{ property_id: propertyId }} button="Add tenant" onDone={onDone} />;
+}
 
 export default function Tenants({ d, reload }) {
   const [err, setErr] = useState("");
@@ -29,15 +33,12 @@ export default function Tenants({ d, reload }) {
   const propertyName = (id) => d.properties.find((p) => p.id === id)?.name;
   const [contract, setContract] = useState(null);
   const [assigning, setAssigning] = useState(null);
+  const [moving, setMoving] = useState(null);
+  const [docs, setDocs] = useState(null);
   const leaseFields = [
     ["start_date", "Start", "date", [], true], ["end_date", "End", "date"], ["rent", "Monthly rent", "number", [], true],
     ["deposit", "Deposit", "number"],
   ];
-  const endLease = async (l, name) => {
-    if (!window.confirm(`Move ${name} out? This ends the lease and frees the house. Note any unpaid balance first.`)) return;
-    const { error } = await supabase.from("leases").update({ status: "ended" }).eq("id", l.id);
-    if (error) setErr(error.message); else reload();
-  };
   const info = (t) => {
     const mine = leases.filter((l) => l.tenant_id === t.id);
     const balance = mine.reduce((s, l) => s + leaseStats(l, d.payments, d.charges, d.write_offs).balance, 0);
@@ -152,16 +153,21 @@ export default function Tenants({ d, reload }) {
                 <Fragment key={l.id}>
                   <EditButton table="leases" row={l} fields={leaseFields} title="Edit rent and lease" label={`Lease${tag}`} onDone={reload} />
                   <button className="link" onClick={() => setContract(l)}>Agreement{tag}</button>
-                  {canWrite("leases") && <button className="link act" onClick={() => endLease(l, t.name)}>Move out{tag}</button>}
+                  {canWrite("leases") && <button className="link act" onClick={() => setMoving(l)}>Move out{tag}</button>}
                 </Fragment>
               );
             })}
+            {canWrite("leases") && <button className="link" onClick={() => setDocs(t)}>Documents</button>}
             {!t.mine.length && canWrite("leases") && <button className="link act" onClick={() => setAssigning(t)}>Assign house</button>}
             <DeleteButton table="tenants" id={t.id} onDone={reload} onError={setErr}
               warn="Delete this tenant? This is blocked while they have lease records." />
           </>
         )}
       />
+
+      {docs && <Documents tenant={docs} onClose={() => setDocs(null)} />}
+
+      {moving && <MoveOut d={d} lease={moving} onClose={() => setMoving(null)} onDone={() => { setMoving(null); reload(); }} />}
 
       {assigning && (
         <Modal title={`Assign a house to ${assigning.name}`} onClose={() => setAssigning(null)}>

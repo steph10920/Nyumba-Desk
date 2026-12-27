@@ -1,3 +1,4 @@
+import HouseHistory from "../components/HouseHistory";
 import { useMemo, useState } from "react";
 import { PAY_TYPES, typeLabel } from "../fields";
 import { activeLeases, downloadCsv, find, leaseName, leaseStats, money, occupancy, owed, unitName } from "../utils";
@@ -98,6 +99,7 @@ export default function Reports({ d }) {
 
   return (
     <>
+      <HouseHistory d={d} />
       <div className="pagehead">
         <div>
           <h2>Reports</h2>
@@ -141,7 +143,7 @@ export default function Reports({ d }) {
             <div className="card printable">
               <div className="head">
                 <div>
-                  <p className="receipt-brand">{cfg.company_name || "Property Management"}</p>
+                  <p className="receipt-brand">{cfg.company_name || "Nyumba Hub"}</p>
                   <h3>Payment statement</h3>
                 </div>
                 <span className="muted">{fmt(from)} – {fmt(to)}</span>

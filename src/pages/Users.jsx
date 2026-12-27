@@ -1,8 +1,8 @@
+import { DeleteButton } from "../components/ui";
 import { useState } from "react";
 import { supabase } from "../supabase";
 import AddForm from "../components/AddForm";
 import DataTable from "../components/DataTable";
-import DeleteButton from "../components/DeleteButton";
 import { ROLES, roleLabel } from "../permissions";
 
 export default function Users({ d, reload, me }) {

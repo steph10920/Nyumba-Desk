@@ -1,3 +1,4 @@
+import { notify } from "../popups";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../supabase";
 
@@ -24,7 +25,7 @@ export function useData(enabled) {
   const reload = useCallback(async () => {
     const res = await Promise.all(TABLES.map(fetchAll));
     const failed = TABLES.findIndex((t, i) => CORE.includes(t) && res[i].error);
-    if (failed >= 0) return alert(`Could not load ${TABLES[failed]}: ${res[failed].error.message}. Check your internet and refresh.`);
+    if (failed >= 0) return notify(`Could not load ${TABLES[failed]}: ${res[failed].error.message}. Check your internet and refresh.`);
     // Units and properties are A to Z everywhere, with A2 before A10
     const byName = (a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: "base" });
     for (const t of ["units", "properties"]) res[TABLES.indexOf(t)].rows.sort(byName);

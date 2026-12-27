@@ -1,3 +1,4 @@
+import { ask } from "../popups";
 import { useState } from "react";
 import DataTable from "../components/DataTable";
 import { requestPayment } from "../messaging";
@@ -57,7 +58,7 @@ export default function Reminders({ d, reload }) {
     const tenant = find(d, "tenants", r.tenant_id);
     return fill(r.paidMonth > 0 ? tpl.partial : r.bf > 0 ? tpl.overdue : tpl.due, {
       name: tenant?.name || "", unit: unitName(d, find(d, "units", r.unit_id)), amount: Math.round(r.balance).toLocaleString(), paid: Math.round(r.paidMonth).toLocaleString(),
-      company: cfg.company_name || "Property Management Kenya", contact: cfg.contact_phone || "our office",
+      company: cfg.company_name || "Nyumba Hub", contact: cfg.contact_phone || "our office",
       payment: payInfo(r),
     });
   };
@@ -69,7 +70,7 @@ export default function Reminders({ d, reload }) {
   };
   const request = async (r) => {
     const name = find(d, "tenants", r.tenant_id)?.name || "the tenant";
-    const asked = prompt(`Amount to request from ${name} (KES)`, String(Math.ceil(r.balance)));
+    const asked = await ask(`Amount to request from ${name} (KES)`, { title: "Request payment", ok: "Send request", value: String(Math.ceil(r.balance)) });
     if (!asked) return;
     setNote({ ok: true, text: "Sending the payment request…" });
     const res = await requestPayment(r.id, Number(asked));

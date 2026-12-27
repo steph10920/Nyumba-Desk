@@ -1,9 +1,8 @@
+import { DeleteButton, EditButton } from "../components/ui";
 import { useState } from "react";
 import { supabase } from "../supabase";
 import AddForm from "../components/AddForm";
 import DataTable from "../components/DataTable";
-import DeleteButton from "../components/DeleteButton";
-import EditButton from "../components/EditButton";
 import { usePerms } from "../permissions";
 import { STATUSES } from "../fields";
 import { find, money, unitName } from "../utils";

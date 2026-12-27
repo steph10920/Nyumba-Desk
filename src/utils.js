@@ -53,9 +53,13 @@ export const thisMonth = () => new Date().toLocaleDateString("en-CA").slice(0, 7
 
 export const daysUntil = (date) => Math.ceil((new Date(date) - new Date()) / 86400000);
 
+import { isNative, shareFile } from "./native";
+
 export function downloadCsv(name, rows) {
   const esc = (x) => `"${String(x ?? "").replace(/^(?=[=@\t\r])/, "'").replace(/"/g, '""')}"`;
-  const blob = new Blob(["\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv" });
+  const text = "\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\n");
+  if (isNative) return shareFile(`${name}.csv`, text);
+  const blob = new Blob([text], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `${name}.csv`;
@@ -103,7 +107,7 @@ export function monthlyStatement(l, d) {
 
   // Water and other charges: assumes each charge has a month/date field. Adjust the list below to match your charges table.
   for (const c of (d.charges || []).filter((c) => c.lease_id === l.id)) {
-    const row = at(c.month || c.billed_on || c.due_date || c.created_at);
+    const row = at(c.period || c.month || c.billed_on || c.due_date || c.created_at);
     const type = ["water", "garbage", "other"].includes(c.type) ? c.type : "other";
     row[type] += Number(c.amount) || 0;
   }

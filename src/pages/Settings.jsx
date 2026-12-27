@@ -1,3 +1,4 @@
+import AutomationSettings from "../components/AutomationSettings";
 import AgreementSettings from "../components/AgreementSettings";
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase";
@@ -101,6 +102,7 @@ export default function Settings({ d, reload, me }) {
       </div>
       {testMsg && <p className={testMsg.ok ? "ok" : "err"}>{testMsg.text}</p>}
       {me.role === "admin" && <AgreementSettings me={me} />}
+      {me.role === "admin" && <AutomationSettings me={me} />}
     </>
   );
 }

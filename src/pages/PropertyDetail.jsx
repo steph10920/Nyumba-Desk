@@ -1,8 +1,7 @@
+import { DeleteButton, EditButton } from "../components/ui";
 import { useState } from "react";
 import AddForm from "../components/AddForm";
 import DataTable from "../components/DataTable";
-import DeleteButton from "../components/DeleteButton";
-import EditButton from "../components/EditButton";
 import { PROPERTY_FIELDS, UNIT_FIELDS, unitTypeLabel } from "../fields";
 import { find, money, occupancy } from "../utils";
 
