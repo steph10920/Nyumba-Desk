@@ -681,3 +681,5 @@ dialog.popup::backdrop { background: rgb(5 20 12 / .6); backdrop-filter: blur(2p
 @media (prefers-reduced-motion: reduce) { .ring::before, .loader-icons svg { animation: none; } }
 .agree-edit { display: grid; gap: 10px; }
 .agree-edit input, .agree-edit textarea { display: block; width: 100%; }
+.prop-agree > * { margin-bottom: 8px; }
+.prop-agree textarea { display: block; width: 100%; }

@@ -1,3 +1,4 @@
+import PropertyAgreement from "../components/PropertyAgreement";
 import { DeleteButton, EditButton } from "../components/ui";
 import { useState } from "react";
 import AddForm from "../components/AddForm";
@@ -20,6 +21,7 @@ export default function PropertyDetail({ d, id, reload, back }) {
         <h2>{p.name}</h2>
         <EditButton table="properties" row={p} fields={PROPERTY_FIELDS} title="Edit property" onDone={reload} />
       </div>
+      <PropertyAgreement d={d} propertyId={id} />
       <p className="sub">{[p.type, p.address].filter(Boolean).join(" · ") || "No address added"}</p>
       <div className="stats">
         <div className="stat"><b>{occupied.length} / {units.length}</b><span>Units occupied</span></div>

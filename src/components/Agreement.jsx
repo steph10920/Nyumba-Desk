@@ -4,6 +4,29 @@ import { createPortal } from "react-dom";
 import { supabase } from "../supabase";
 import { find, money, unitName } from "../utils";
 
+// Fills the agreement for one tenant
+export async function buildBody(d, lease) {
+      const tenant = find(d, "tenants", lease.tenant_id);
+      const unit = find(d, "units", lease.unit_id);
+      const [y, m, day] = (lease.start_date || "").split("-");
+      const own = await supabase.from("agreement_templates").select("*").maybeSingle();
+      if (own.error) return ({ error: own.error.message });
+      if (!own.data) return ({ error: "Set up your agreement under Settings first." });
+      const main = await supabase.from("property_agreements").select("text").eq("property_id", unit?.property_id).maybeSingle();
+      const values = {
+        location: own.data.location, house_no: unit ? unitName(d, unit) : "______",
+        start_date: y ? `${day}/${m}/${y}` : "______", rent: lease.rent ? money(lease.rent) : "______",
+        deposit: lease.deposit ? money(lease.deposit) : "______",
+        garbage_fee: lease.garbage_fee || "______", water_rate: lease.water_rate || "______",
+      };
+      const body = {
+        landlord: own.data.landlord_name, idNo: own.data.id_no, phone: own.data.phone,
+        tenant: tenant?.name || "", tenantPhone: tenant?.phone || "",
+        text: (main.data?.text || own.data.body).replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all),
+      };
+      return { body };
+}
+
 export function Agreement({ d, lease, onClose }) {
   const tenant = find(d, "tenants", lease.tenant_id);
   const unit = find(d, "units", lease.unit_id);
@@ -35,20 +58,8 @@ export function Agreement({ d, lease, onClose }) {
       const saved = await supabase.from("agreements").select("body").eq("lease_id", lease.id).maybeSingle();
       if (saved.error) return setProblem(saved.error.message);
       if (saved.data) return setCopy(saved.data.body);
-      const own = await supabase.from("agreement_templates").select("*").maybeSingle();
-      if (own.error) return setProblem(own.error.message);
-      if (!own.data) return setProblem("Set up your agreement under Settings first.");
-      const values = {
-        location: own.data.location, house_no: unit ? unitName(d, unit) : "______",
-        start_date: y ? `${day}/${m}/${y}` : "______", rent: lease.rent ? money(lease.rent) : "______",
-        deposit: lease.deposit ? money(lease.deposit) : "______",
-        garbage_fee: lease.garbage_fee || "______", water_rate: lease.water_rate || "______",
-      };
-      const body = {
-        landlord: own.data.landlord_name, idNo: own.data.id_no, phone: own.data.phone,
-        tenant: tenant?.name || "", tenantPhone: tenant?.phone || "",
-        text: own.data.body.replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all),
-      };
+      const { body, error: missing } = await buildBody(d, lease);
+      if (!body) return setProblem(missing);
       const { error } = await supabase.from("agreements").insert({ lease_id: lease.id, body });
       if (error) return setProblem(error.message);
       setCopy(body);
