@@ -26,7 +26,7 @@ export default function Tenants({ d, reload }) {
   const [propertyId, setProperty] = useState(() => sessionStorage.getItem("tenantProperty") || "");
   const setPropertyId = (id) => { sessionStorage.setItem("tenantProperty", id); setProperty(id); setFilter("all"); setQ(""); };
   const [order, setOrder] = useState("house");
-  const { canWrite } = usePerms();
+  const { canWrite, canAdd } = usePerms();
 
   const leases = activeLeases(d);
   const fields = [...TENANT_FIELDS, ["property_id", "Property", "select", d.properties.map((p) => ({ value: p.id, label: p.name })), true]];
@@ -95,7 +95,7 @@ export default function Tenants({ d, reload }) {
           <h2>{propertyName(propertyId) || "No property yet"}</h2>
           <p>{all.length} registered · {count("owing")} owing rent</p>
         </div>
-        {canWrite("tenants") && propertyId !== "none" && <button className="btn" onClick={() => setAdding(true)}>+ Add tenant</button>}
+        {canAdd("tenants") && propertyId !== "none" && <button className="btn" onClick={() => setAdding(true)}>+ Add tenant</button>}
       </div>
 
       <div className="stats">
@@ -158,7 +158,7 @@ export default function Tenants({ d, reload }) {
               );
             })}
             {canWrite("leases") && <button className="link" onClick={() => setDocs(t)}>Documents</button>}
-            {!t.mine.length && canWrite("leases") && <button className="link act" onClick={() => setAssigning(t)}>Assign house</button>}
+            {!t.mine.length && canAdd("leases") && <button className="link act" onClick={() => setAssigning(t)}>Assign house</button>}
             <DeleteButton table="tenants" id={t.id} onDone={reload} onError={setErr}
               warn="Delete this tenant? This is blocked while they have lease records." />
           </>
@@ -171,7 +171,8 @@ export default function Tenants({ d, reload }) {
 
       {assigning && (
         <Modal title={`Assign a house to ${assigning.name}`} onClose={() => setAssigning(null)}>
-          <AddForm table="leases" button="Save" defaults={{ tenant_id: assigning.id }} onDone={() => { setAssigning(null); reload(); }}
+          <AddForm table="leases" button="Save"
+            autofill={(key, row) => (key === "unit_id" ? { rent: find(d, "units", row.unit_id)?.rent ?? "" } : {})} defaults={{ tenant_id: assigning.id }} onDone={() => { setAssigning(null); reload(); }}
             fields={[["unit_id", "House", "select", d.units.filter((u) => !occupancy(d, u.id) && (propertyId === "none" || u.property_id === propertyId)).map((u) => ({ value: u.id, label: unitName(d, u) })), true], ...leaseFields]} />
         </Modal>
       )}

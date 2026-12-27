@@ -26,6 +26,8 @@ export const pagesFor = (role) => PAGES[role] || [];
 
 const Ctx = createContext({ role: null, canWrite: () => false });
 export const PermProvider = ({ role, children }) => (
-  <Ctx.Provider value={{ role, canWrite: (table) => (WRITE[role] || []).includes(table) }}>{children}</Ctx.Provider>
+  <Ctx.Provider value={{ role, canWrite: (table) => (WRITE[role] || []).includes(table),
+    // Caretakers can add tenants and assign houses, but not edit or delete them
+    canAdd: (table) => (WRITE[role] || []).includes(table) || (role === "caretaker" && ["tenants", "leases"].includes(table)) }}>{children}</Ctx.Provider>
 );
 export const usePerms = () => useContext(Ctx);

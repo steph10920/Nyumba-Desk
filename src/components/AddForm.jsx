@@ -6,7 +6,7 @@ import MeterScan from "./MeterScan";
 // fields: [key, label, type, options, required]  type: text | number | date | email | select
 // Pass `initial` and `editId` to edit an existing row instead of adding a new one.
 export default function AddForm({ table, fields, defaults = {}, initial, editId, transform = (r) => r, onDone, button = "Add", autofill }) {
-  const { canWrite } = usePerms();
+  const { canWrite, canAdd } = usePerms();
   const [v, setV] = useState(initial || {});
   const [err, setErr] = useState("");
   // Ignore further clicks while a save is still on its way
@@ -48,7 +48,7 @@ export default function AddForm({ table, fields, defaults = {}, initial, editId,
     onDone(saved);
   };
 
-  if (!canWrite(table)) return null;
+  if (!(editId ? canWrite(table) : canAdd(table))) return null;
   return (
     <>
       <form className="add" onSubmit={submit}>
