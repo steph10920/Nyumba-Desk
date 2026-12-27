@@ -1,8 +1,6 @@
+import { DeleteButton, EditButton, Modal } from "../components/ui";
 import { useState } from "react";
 import AddForm from "../components/AddForm";
-import DeleteButton from "../components/DeleteButton";
-import EditButton from "../components/EditButton";
-import Modal from "../components/Modal";
 import { PROPERTY_FIELDS, PROPERTY_TYPES } from "../fields";
 import { usePerms } from "../permissions";
 import { activeLeases, leaseStats, money, occupancy } from "../utils";

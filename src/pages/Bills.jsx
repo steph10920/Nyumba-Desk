@@ -1,25 +1,32 @@
+import { DeleteButton, EditButton } from "../components/ui";
 import { useMemo, useState } from "react";
+import BulkReadings from "../components/BulkReadings";
+import { usePerms } from "../permissions";
 import AddForm from "../components/AddForm";
 import DataTable from "../components/DataTable";
-import DeleteButton from "../components/DeleteButton";
-import EditButton from "../components/EditButton";
 import { activeLeases, find, leaseName, money, unitName } from "../utils";
 
 const num = (x) => (x === undefined || x === null || x === "" ? null : Number(x));
 const initials = (name = "") => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 const hue = (name = "") => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
-// Every bill on this page is a water bill. The rate per unit comes from the lease (set under Leases),
+// Every bill on this page is a water bill. The rate per unit comes from the property's details,
 // so whoever enters readings only types the previous and current reading.
-// The rate is saved on the bill, so changing a lease's rate later does not alter past bills.
+// The rate is saved on the bill, so changing a property's rate later does not alter past bills.
+const propertyRate = (d, leaseId) => {
+  const unit = find(d, "units", find(d, "leases", leaseId)?.unit_id);
+  return num(find(d, "properties", unit?.property_id)?.water_rate);
+};
+
 const makeWaterBill = (d) => (r) => {
   const row = { ...r, type: "water" };
-  if (num(row.amount) !== null) return row;
-  if (num(row.prev_reading) === null || num(row.curr_reading) === null)
-    throw new Error("Enter the previous and current meter readings, or an amount.");
+  if (num(row.prev_reading) === null || num(row.curr_reading) === null) {
+    if (num(row.amount) !== null) return row; // older bills entered without readings
+    throw new Error("Enter the previous and current meter readings.");
+  }
   if (num(row.curr_reading) < num(row.prev_reading)) throw new Error("The current reading is lower than the previous reading.");
-  const rate = num(find(d, "leases", row.lease_id)?.water_rate);
-  if (rate === null) throw new Error("This lease has no water rate yet. Set it under Leases first.");
+  const rate = num(row.rate) || propertyRate(d, row.lease_id);
+  if (!rate) throw new Error("This property has no water rate yet. Set it in the property's details first.");
   return { ...row, rate, amount: Math.round((num(row.curr_reading) - num(row.prev_reading)) * rate * 100) / 100 };
 };
 
@@ -32,17 +39,28 @@ const monthLabel = (p) => {
 export default function Bills({ d, reload, go }) {
   const [err, setErr] = useState("");
   const [adding, setAdding] = useState(false);
+  const [bulk, setBulk] = useState(false);
+  const { canWrite } = usePerms();
   const [month, setMonth] = useState("all");
   const [show, setShow] = useState("all"); // "all" or "unpaid"
   const asWaterBill = makeWaterBill(d);
 
   const opts = (rows) => rows.map((l) => ({ value: l.id, label: leaseName(d, l) }));
+  // The last reading taken on the same house, even if the tenant has changed since
+  const previous = (key, row) => {
+    if (key !== "lease_id" && key !== "period") return {};
+    const unit = find(d, "leases", row.lease_id)?.unit_id;
+    const last = d.charges
+      .filter((c) => c.type === "water" && c.curr_reading != null && (!row.period || c.period < row.period || (c.period === row.period && c.lease_id !== row.lease_id))
+        && unit && find(d, "leases", c.lease_id)?.unit_id === unit)
+      .sort((a, b) => b.period.localeCompare(a.period) || b.curr_reading - a.curr_reading)[0];
+    return { prev_reading: last?.curr_reading ?? "" };
+  };
   const fields = (leases) => [
     ["lease_id", "Lease", "select", leases, true],
     ["period", "Month", "month", [], true],
     ["prev_reading", "Previous reading", "number"],
-    ["curr_reading", "Current reading", "number"],
-    ["amount", "Amount (or leave blank to calculate)", "number"],
+    ["curr_reading", "Current reading", "meter"],
     ["note", "Note"],
   ];
 
@@ -84,7 +102,7 @@ export default function Bills({ d, reload, go }) {
   const metered = monthRows.filter((c) => usage(c) !== null);
   const units = metered.reduce((t, c) => t + usage(c), 0);
   const maxUse = Math.max(1, ...bills.map((c) => usage(c) || 0));
-  const noRate = activeLeases(d).filter((l) => !Number(l.water_rate));
+  const noRate = activeLeases(d).filter((l) => !propertyRate(d, l.id));
   const missingReading = activeLeases(d).filter((l) => !monthRows.some((c) => c.lease_id === l.id));
   const unpaidBills = all.filter((c) => dueOf(c) > 0.004);
   const unpaidTotal = unpaidBills.reduce((t, c) => t + dueOf(c), 0);
@@ -98,6 +116,7 @@ export default function Bills({ d, reload, go }) {
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {go && <button className="btn small" onClick={() => go("payments")}>Record a payment</button>}
+          {canWrite("charges") && <button className="btn small" onClick={() => setBulk((v) => !v)}>{bulk ? "Close readings" : "Readings by property"}</button>}
           <button className="btn" onClick={() => setAdding((v) => !v)}>{adding ? "Close" : "+ New bill"}</button>
         </div>
       </div>
@@ -126,15 +145,17 @@ export default function Bills({ d, reload, go }) {
         <div className="kpi">
           <span>Leases without a rate</span>
           <b className={noRate.length ? "neg" : ""}>{noRate.length}</b>
-          <small>{noRate.length ? "Set the water rate under Leases" : "All active leases have a rate"}</small>
+          <small>{noRate.length ? "Set the water rate in the property's details" : "All active leases have a rate"}</small>
         </div>
       </div>
+
+      {bulk && <BulkReadings d={d} previous={previous} makeBill={asWaterBill} onDone={() => { reload(); setBulk(false); }} />}
 
       {adding && (
         <div className="card">
           <div className="head"><h3>New water bill</h3></div>
-          <p className="sub">Enter the previous and current meter readings. The amount is worked out using the rate set on the lease.</p>
-          <AddForm table="charges" button="Add bill" onDone={() => { reload(); setAdding(false); }} transform={asWaterBill} fields={fields(opts(activeLeases(d)))} />
+          <p className="sub">The previous reading fills in from the last bill for that house. Scan or type the current reading. The amount is worked out using the water rate in the property's details.</p>
+          <AddForm autofill={previous} table="charges" button="Add bill" onDone={() => { reload(); setAdding(false); }} transform={asWaterBill} fields={fields(opts(activeLeases(d)))} />
         </div>
       )}
       {err && <p className="err">{err}</p>}

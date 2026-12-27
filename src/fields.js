@@ -1,4 +1,4 @@
-// Unit types. The value is the number of bedrooms, so existing units keep working: -1 is a single room, 0 is a bedsitter, 1 is one bedroom, and so on.
+// Unit types. The value is the number of bedrooms, so existing units keep working: -1 is a single room, 0 is a bedsitter, -2 is a shop, 1 is one bedroom, and so on.
 export const UNIT_TYPES = [
   { value: "-1", label: "Single room" },
   { value: "0", label: "Bedsitter" },
@@ -6,6 +6,7 @@ export const UNIT_TYPES = [
   { value: "2", label: "Two bedroom" },
   { value: "3", label: "Three bedroom" },
   { value: "4", label: "Four bedroom" },
+  { value: "-2", label: "Shop" },
 ];
 export const unitTypeLabel = (n) => UNIT_TYPES.find((t) => t.value === String(n))?.label || "–";
 

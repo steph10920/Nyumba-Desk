@@ -22,8 +22,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Signing details stay in android/keystore.properties, which is never committed
+    def keys = new Properties()
+    def keysFile = rootProject.file("keystore.properties")
+    if (keysFile.exists()) keysFile.withInputStream { keys.load(it) }
+    signingConfigs {
+        release {
+            if (keysFile.exists()) {
+                storeFile file(keys.storeFile)
+                storePassword keys.storePassword
+                keyAlias keys.keyAlias
+                keyPassword keys.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keysFile.exists()) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

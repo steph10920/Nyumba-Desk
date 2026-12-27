@@ -1,3 +1,4 @@
+import AgreementText from "./AgreementText";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "../supabase";
@@ -9,6 +10,24 @@ export function Agreement({ d, lease, onClose }) {
   const [y, m, day] = (lease.start_date || "").split("-");
   const [copy, setCopy] = useState(null);
   const [problem, setProblem] = useState("");
+  const [signed, setSigned] = useState(null);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    if (copy) supabase.from("agreements").select("signed_name, signature, signed_at").eq("lease_id", lease.id).maybeSingle().then(({ data }) => setSigned(data));
+  }, [copy, lease.id]);
+
+  const send = async () => {
+    // The link must open the website, which the app's own address is not
+    const site = import.meta.env.VITE_SITE_URL || (window.Capacitor?.isNativePlatform() ? "" : window.location.origin);
+    if (!site) return setNote("Add VITE_SITE_URL to your .env file to send links from the app.");
+    const { data, error } = await supabase.rpc("request_signature", { p_lease: lease.id });
+    if (error) return setNote(error.message);
+    const link = `${site.replace(/\/$/, "")}/?sign=${data}`;
+    let phone = String(tenant?.phone || "").replace(/\D/g, "");
+    if (phone.startsWith("0")) phone = "254" + phone.slice(1);
+    setNote(`Link (valid 14 days): ${link}`);
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(`Please read and sign your tenancy agreement: ${link}`)}`, "_blank");
+  };
 
   // Use the saved copy if there is one, otherwise fill the landlord's template and save it
   useEffect(() => {
@@ -40,19 +59,12 @@ export function Agreement({ d, lease, onClose }) {
     <div className="agreement" role="dialog" aria-label="Tenancy agreement">
       <div className="agreement-actions">
         <button className="btn" disabled={!copy} onClick={() => window.print()}>Print agreement</button>
+        {copy && !signed?.signed_at && <button className="btn" onClick={send}>Send for signing</button>}
         <button className="link" onClick={onClose}>Close</button>
       </div>
       {!copy && <p role="status">{problem || "Preparing agreement…"}</p>}
-      {copy && (
-        <>
-          <h2>TENANCY AGREEMENT</h2>
-          <p>This Tenancy Agreement is made on this ___ day of ______ 20___</p>
-          <p><b>BETWEEN:</b><br />Landlord Name: {copy.landlord}<br />ID/Passport No: {copy.idNo}<br />Phone: {copy.phone}</p>
-          <p><b>AND:</b><br />Tenant Name: {copy.tenant}<br />ID/Passport No: ________________<br />Phone: {copy.tenantPhone}</p>
-          {copy.text.split("\n").map((l, i) => (l.startsWith("# ") ? <h3 key={i}>{l.slice(2)}</h3> : <p key={i}>{l}</p>))}
-          {["Landlord", "Tenant", "Witness"].map((who) => <p key={who} className="sign">{who} name: ______________________ Signature: ________________ Date: __________</p>)}
-        </>
-      )}
+      {note && <p className="signnote" role="status">{note}</p>}
+      {copy && <AgreementText copy={copy} signed={signed} />}
     </div>,
     document.body,
   );

@@ -1,9 +1,17 @@
+import { closePopups } from "./popups";
 import NewAgreement from "./components/Agreement";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useLayoutEffect } from "react";
 import { supabase } from "./supabase";
 import { useData } from "./hooks/useData";
 import { PermProvider, pagesFor, roleLabel } from "./permissions";
 import Login from "./pages/Login";
+import NewPassword from "./components/NewPassword";
+import Expenses from "./pages/Expenses";
+import Activity from "./pages/Activity";
+import { LockScreen, usesFingerprint } from "./components/Fingerprint";
+import Profile from "./pages/Profile";
+import Invoices from "./pages/Invoices";
+import Deposits from "./pages/Deposits";
 import Brand from "./components/Brand";
 import Dashboard from "./pages/Dashboard";
 import Properties from "./pages/Properties";
@@ -21,10 +29,22 @@ import Messages from "./pages/Messages";
 import Users from "./pages/Users";
 import Settings from "./pages/Settings";
 
+// Signed out after this long without a tap, key press or scroll
+const IDLE_MINUTES = 5;
+// Read before Supabase clears the address of a password reset link
+const RESET_LINK = window.location.hash.includes("type=recovery");
+
+// The everyday pages stay in the menu; everything else is under Profile
+const MAIN = [["dashboard", "Home"], ["properties", "Properties"], ["tenants", "Tenants"], ["bills", "Water"], ["payments", "Payments"], ["profile", "Profile"]];
+const toTop = () => {
+  window.scrollTo({ top: 0, behavior: "instant" });
+  document.querySelector("main")?.scrollTo({ top: 0, behavior: "instant" });
+};
+
 const GROUPS = [
   ["Overview", [["dashboard", "Dashboard"]]],
   ["Portfolio", [["properties", "Properties"], ["tenants", "Tenants"]]],
-  ["Finance", [["bills", "Water bills"], ["payments", "Payments"], ["reminders", "Reminders"], ["mpesa", "M-Pesa"], ["import", "Import payments"], ["reports", "Reports"]]],
+  ["Finance", [["bills", "Water bills"], ["payments", "Payments"], ["reminders", "Reminders"], ["mpesa", "M-Pesa"], ["import", "Import payments"], ["reports", "Reports"], ["invoices", "Invoices"], ["deposits", "Deposits"], ["expenses", "Expenses & owners"], ["activity", "Activity log"]]],
   ["Operations", [["maintenance", "Maintenance"], ["messages", "Messages"]]],
   ["Admin", [["users", "Users & access"], ["settings", "Settings"]]],
 ];
@@ -40,6 +60,11 @@ const ICONS = {
   reminders: <><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>,
   mpesa: <><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M12 18h.01" /></>,
   import: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M17 8l-5-5-5 5" /><path d="M12 3v12" /></>,
+  profile: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" />,
+  deposits: <path d="M4 7h16v12H4zM4 7l2-3h12l2 3M12 11v4" />,
+  invoices: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />,
+  expenses: <path d="M4 6h16v12H4zM4 10h16M8 15h4" />,
+  activity: <path d="M3 12h4l3-8 4 16 3-8h4" />,
   reports: <><path d="M18 20V10" /><path d="M12 20V4" /><path d="M6 20v-6" /></>,
   maintenance: <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z" />,
   messages: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -52,8 +77,6 @@ const Icon = ({ name }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>
 );
 
-const initials = (name = "") => name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
-const hue = (name = "") => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
 const Blocked = ({ title, text }) => (
   <div className="auth">
@@ -74,16 +97,78 @@ export default function App() {
     if (propertyId) sessionStorage.setItem("propertyId", propertyId);
   }, [page, propertyId]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+  // With fingerprint sign-in on, the app starts locked
+  const [locked, setLocked] = useState(() => !!localStorage.getItem("fingerprint"));
+  const [recovering, setRecovering] = useState(RESET_LINK);
   const { d, reload } = useData(!!session);
+  const signedIn = !!session;
+
+  // Every page opens at the top
+  useLayoutEffect(toTop, [page, propertyId]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      // Forget where this person was, so the next sign in starts on the dashboard
+      if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !s)) setLocked(false);
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      if (event === "SIGNED_OUT") {
+        closePopups();
+        setRecovering(false);
+        ["page", "propertyId", "tenantProperty", "lastActive"].forEach((k) => (k === "lastActive" ? localStorage : sessionStorage).removeItem(k));
+        setPage("dashboard");
+        setPropertyId(null);
+        setMenuOpen(false);
+        window.scrollTo(0, 0);
+      } else if (s) setNotice("");
+      setSession(s);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!signedIn || (locked && usesFingerprint(session.user.id))) return;
+    let done = false;
+    const stamp = () => localStorage.setItem("lastActive", Date.now());
+    // Returns true once the idle limit has passed. Checked before new activity is recorded.
+    const check = () => {
+      const last = Number(localStorage.getItem("lastActive"));
+      if (done || !last || Date.now() - last < IDLE_MINUTES * 60000) return done;
+      done = true;
+      // Fingerprint users are locked rather than signed out
+      if (usesFingerprint(session.user.id)) {
+        localStorage.removeItem("lastActive");
+        ["page", "propertyId", "tenantProperty"].forEach((k) => sessionStorage.removeItem(k));
+        setPage("dashboard");
+        setPropertyId(null);
+        setMenuOpen(false);
+        closePopups();
+        setLocked(true);
+      } else {
+        setNotice(`You were signed out after ${IDLE_MINUTES} minutes of inactivity.`);
+        supabase.auth.signOut({ scope: "local" });
+      }
+      return true;
+    };
+    const touch = () => { if (!check()) stamp(); };
+    if (!check() && !localStorage.getItem("lastActive")) stamp();
+    const events = ["pointerdown", "keydown", "input", "scroll"];
+    events.forEach((n) => window.addEventListener(n, touch, true));
+    document.addEventListener("visibilitychange", check);
+    const timer = setInterval(check, 10000);
+    return () => {
+      events.forEach((n) => window.removeEventListener(n, touch, true));
+      document.removeEventListener("visibilitychange", check);
+      clearInterval(timer);
+    };
+  }, [signedIn, locked]);
+
   if (session === undefined) return null;
-  if (!session) return <Login />;
+  if (!session) return <Login notice={notice} />;
+  if (locked && usesFingerprint(session.user.id))
+    return <LockScreen onUnlock={() => setLocked(false)} onPassword={() => supabase.auth.signOut({ scope: "local" })} />;
+  if (recovering) return <NewPassword done={() => setRecovering(false)} />;
   if (!d) return <p className="empty">Loading…</p>;
 
   const me = d.profiles.find((p) => p.id === session.user.id);
@@ -93,14 +178,25 @@ export default function App() {
   // Admins can open every page in the menu; other roles follow permissions.jsx
   const everyPage = GROUPS.flatMap(([, items]) => items.map(([k]) => k));
   const allowed = me.role === "admin" ? everyPage : pagesFor(me.role);
-  const current = page === "property" ? (allowed.includes("properties") ? "property" : allowed[0]) : allowed.includes(page) ? page : allowed[0];
+  const current = page === "profile" ? "profile" : page === "property" ? (allowed.includes("properties") ? "property" : allowed[0]) : allowed.includes(page) ? page : allowed[0];
   const openProperty = (id) => { setPropertyId(id); setPage("property"); };
-  const go = (k) => { setPage(k); setMenuOpen(false); };
-  const pageTitle = GROUPS.flatMap(([, items]) => items).find(([k]) => k === (current === "property" ? "properties" : current))?.[1] || "";
+  const go = (k) => { setPage(k); setMenuOpen(false); toTop(); }; // also when the open page is tapped again
+  const pageTitle = current === "profile" ? "Profile" : GROUPS.flatMap(([, items]) => items).find(([k]) => k === (current === "property" ? "properties" : current))?.[1] || "";
   const displayName = me.full_name || me.email || "";
+  // Remembered for the greeting on the sign-in screen
+  localStorage.setItem("userName", (me.full_name || "").split(" ")[0]);
 
   const props = { d, reload };
+  const inMain = MAIN.some(([k]) => k === current) || current === "property";
+  const isOn = (k) => current === k || (k === "properties" && current === "property") || (k === "profile" && !inMain);
+  const menu = MAIN.filter(([k]) => k === "profile" || allowed.includes(k));
+  const more = GROUPS.map(([title, items]) => [title, items.filter(([k]) => allowed.includes(k) && !MAIN.some(([m]) => m === k))]).filter(([, items]) => items.length);
   const views = {
+    profile: <Profile name={displayName} role={roleLabel(me.role)} userId={session.user.id} groups={more} go={go} Icon={Icon} />,
+    invoices: <Invoices {...props} />,
+    deposits: <Deposits {...props} />,
+    expenses: <Expenses {...props} />,
+    activity: <Activity {...props} />,
     dashboard: <Dashboard {...props} openProperty={openProperty} go={setPage} />,
     properties: <Properties {...props} openProperty={openProperty} />,
     property: <PropertyDetail {...props} id={propertyId} back={() => setPage("properties")} />,
@@ -121,48 +217,23 @@ export default function App() {
   return (
     <PermProvider role={me.role}>
       <div className={`shell${menuOpen ? " menu-open" : ""}`}>
-        <header className="topbar">
-          <button className="iconbtn" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Icon name="menu" /></button>
-          <span>{pageTitle}</span>
-        </header>
-        {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
+        <header className="topbar"><span>{pageTitle}</span></header>
 
         <nav aria-label="Main menu">
           <Brand />
-          {GROUPS.map(([group, items]) => {
-            const shown = items.filter(([k]) => allowed.includes(k));
-            return shown.length === 0 ? null : (
-              <div key={group} className="navgroup">
-                <span className="navlabel">{group}</span>
-                {shown.map(([k, l]) => {
-                  const on = current === k || (k === "properties" && current === "property");
-                  return (
-                    <button key={k} className={`navitem${on ? " on" : ""}`} aria-current={on ? "page" : undefined} onClick={() => go(k)}>
-                      <Icon name={k} />{l}
-                    </button>
-                  );
-                })}
-              </div>
-            );
-          })}
-          <div className="me">
-            <span className="avatar" style={{ "--h": hue(displayName) }}>{initials(displayName)}</span>
-            <div className="who2"><b>{displayName}</b><span>{roleLabel(me.role)}</span></div>
-            <button className="iconbtn" title="Sign out" aria-label="Sign out" onClick={() => supabase.auth.signOut()}><Icon name="logout" /></button>
-          </div>
+          {menu.map(([k, l]) => (
+            <button key={k} className={`navitem${isOn(k) ? " on" : ""}`} aria-current={isOn(k) ? "page" : undefined} onClick={() => go(k)}>
+              <Icon name={k} />{l}
+            </button>
+          ))}
         </nav>
 
         <div className="tabbar" role="navigation" aria-label="Quick menu">
-          {[["dashboard", "Home"], ["properties", "Properties"], ["tenants", "Tenants"], ["payments", "Payments"]]
-            .filter(([k]) => allowed.includes(k)).map(([k, l]) => {
-              const on = current === k || (k === "properties" && current === "property");
-              return (
-                <button key={k} className={on ? "on" : ""} aria-current={on ? "page" : undefined} onClick={() => go(k)}>
-                  <Icon name={k} />{l}
-                </button>
-              );
-            })}
-          <button onClick={() => setMenuOpen(true)}><Icon name="menu" />More</button>
+          {menu.map(([k, l]) => (
+            <button key={k} className={isOn(k) ? "on" : ""} aria-current={isOn(k) ? "page" : undefined} onClick={() => go(k)}>
+              <Icon name={k} />{l}
+            </button>
+          ))}
         </div>
 
         <main>

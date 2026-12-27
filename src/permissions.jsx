@@ -10,16 +10,16 @@ export const roleLabel = (r) => ROLES.find((x) => x.value === r)?.label || r;
 
 // Pages each role can open (this controls the menu; the database enforces the same rules)
 const PAGES = {
-  admin: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "reminders", "mpesa", "maintenance", "messages", "users", "settings"],
-  manager: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "reminders", "mpesa", "maintenance", "messages"],
-  accountant: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "reminders", "mpesa", "maintenance"],
+  admin: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "invoices", "deposits", "expenses", "reminders", "mpesa", "maintenance", "messages", "users", "settings"],
+  manager: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "invoices", "deposits", "expenses", "reminders", "mpesa", "maintenance", "messages"],
+  accountant: ["dashboard", "properties", "tenants", "leases", "bills", "payments", "invoices", "deposits", "expenses", "reminders", "mpesa", "maintenance"],
   caretaker: ["properties", "tenants", "maintenance"],
 };
 // Tables each role can add to, edit and delete from
 const WRITE = {
-  admin: ["properties", "units", "tenants", "leases", "payments", "charges", "write_offs", "maintenance", "invites"],
-  manager: ["properties", "units", "tenants", "leases", "payments", "charges", "maintenance"],
-  accountant: ["payments", "charges", "write_offs"],
+  admin: ["properties", "units", "tenants", "leases", "payments", "charges", "write_offs", "maintenance", "invites", "expenses"],
+  manager: ["properties", "units", "tenants", "leases", "payments", "charges", "maintenance", "expenses"],
+  accountant: ["payments", "charges", "write_offs", "expenses"],
   caretaker: ["maintenance"],
 };
 export const pagesFor = (role) => PAGES[role] || [];

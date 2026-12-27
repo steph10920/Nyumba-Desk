@@ -1,10 +1,10 @@
+import { ask } from "../popups";
+import PasteMessage from "../components/PasteMessage";
+import { DeleteButton, EditButton, Modal } from "../components/ui";
 import { useMemo, useState } from "react";
 import { supabase } from "../supabase";
 import AddForm from "../components/AddForm";
 import DataTable from "../components/DataTable";
-import DeleteButton from "../components/DeleteButton";
-import EditButton from "../components/EditButton";
-import Modal from "../components/Modal";
 import Receipt from "../components/Receipt";
 import { usePerms } from "../permissions";
 import { METHODS, PAY_TYPES, typeLabel } from "../fields";
@@ -184,7 +184,7 @@ export default function Payments({ d, reload }) {
 
   const clearLoss = async (l) => {
     const max = l.parts.rent.balance;
-    const amt = Number(prompt(`Clear this rent debt and record it as a permanent loss.\nAmount to write off (up to ${max}):`, max));
+    const amt = Number(await ask(`Clear this rent debt and record it as a permanent loss.\nAmount to write off (up to ${max}):`, { title: "Write off debt", ok: "Write off", value: String(max), danger: true }));
     if (!amt || amt <= 0) return;
     const { error } = await supabase.from("write_offs").insert({ lease_id: l.id, amount: Math.min(amt, max), note: "Cleared by agency" });
     if (error) setErr(error.message); else reload();
@@ -221,9 +221,9 @@ export default function Payments({ d, reload }) {
 
   const saveDraft = async () => {
     if (!draft.lease_id || !draft.reference || !(Number(draft.amount) > 0)) return setErr("Pick a lease and check the transaction ID and amount.");
-    if (excess > 0.004 && !window.confirm(
+    if (excess > 0.004 && !(await ask(
       `This is ${money(excess)} more than the ${money(draftDue)} currently owed for ${typeLabel(draft.type)}.\nThe extra will be held as credit. Save anyway?`
-    )) return;
+    ))) return;
     setSaving(true);
     const row = { ...draft, paid_time: draft.paid_time || null };
     const { error } = await supabase.from("payments").insert({ ...row, amount: Number(row.amount), reference: row.reference.toUpperCase() });
@@ -611,6 +611,7 @@ export default function Payments({ d, reload }) {
 
   return (
     <>
+      <PasteMessage d={d} reload={reload} />
       {tenantId && tenant ? tenantView : listView}
 
       {stmtLease && stmt && (

@@ -1,4 +1,4 @@
-import Modal from "./Modal";
+import { Modal } from "./ui";
 import { typeLabel } from "../fields";
 import { find, leaseStats, money, unitName } from "../utils";
 
@@ -21,7 +21,8 @@ export default function Receipt({ d, payment, onClose }) {
   return (
     <Modal title="Rent receipt" onClose={onClose}>
       <div className="receipt">
-        <p className="receipt-brand">PROPERTY MANAGEMENT KENYA</p>
+        <img className="logo receipt-logo" src="./logo.png" alt="" />
+        <p className="receipt-brand">{d.workspace_settings?.[0]?.company_name || "Nyumba Hub"}</p>
         <h3>Rent receipt</h3>
         <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>

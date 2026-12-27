@@ -1,5 +1,5 @@
+import { Avatar } from "../components/ui";
 import { useState } from "react";
-import Avatar from "../components/Avatar";
 import DataTable from "../components/DataTable";
 import { unitTypeLabel } from "../fields";
 import { activeLeases, daysUntil, find, leaseStats, money, occupancy, owed, thisMonth, unitName } from "../utils";
