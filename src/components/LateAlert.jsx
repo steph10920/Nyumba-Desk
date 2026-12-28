@@ -1,3 +1,4 @@
+import { payLines } from "../payment";
 import { sendWhatsApp } from "../whatsapp";
 import { find, leaseName, leaseStats, money } from "../utils";
 
@@ -19,8 +20,8 @@ export default function LateAlert({ d, go }) {
       {late.map(({ l, late: amount }) => {
         const tenant = find(d, "tenants", l.tenant_id);
         const unit = find(d, "units", l.unit_id);
-        const how = find(d, "properties", unit?.property_id)?.pay_details;
-        const notice = () => sendWhatsApp(tenant?.phone, [`Dear ${tenant?.name},`, `Your balance of ${money(amount)} is overdue. Please pay as soon as you can, or contact us.`, how && `How to pay: ${how}`, d.workspace_settings?.[0]?.company_name]);
+        const how = payLines(find(d, "properties", unit?.property_id), unit?.name);
+        const notice = () => sendWhatsApp(tenant?.phone, [`Dear ${tenant?.name},`, `Your balance of ${money(amount)} is overdue. Please pay as soon as you can, or contact us.`, how.length && "How to pay:", ...how, d.workspace_settings?.[0]?.company_name]);
         return (
           <p className="row" key={l.id}>
             <span>{leaseName(d, l)} · <b>{money(amount)}</b></span>

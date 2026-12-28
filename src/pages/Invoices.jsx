@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Modal } from "../components/ui";
-import { find, leaseName, money, monthlyStatement, thisMonth } from "../utils";
+import { payLines } from "../payment";
+import { sendWhatsApp } from "../whatsapp";
+import { find, money, monthlyStatement, thisMonth, unitName } from "../utils";
 
 const LINES = [["rent", "Rent"], ["water", "Water"], ["garbage", "Garbage"], ["other", "Other charges"]];
+const monthName = (m) => new Date(`${m}-01`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
-// One invoice per tenant per month, worked out from rent, bills and payments
+// One invoice per tenant per month. A charge that is zero is left off.
 export default function Invoices({ d }) {
   const [month, setMonth] = useState(thisMonth);
   const [search, setSearch] = useState("");
@@ -15,21 +18,32 @@ export default function Invoices({ d }) {
     const rows = monthlyStatement(lease, d).rows;
     const i = rows.findIndex((r) => r.month === month);
     if (i < 0) return [];
+    const row = rows[i];
+    const unit = find(d, "units", lease.unit_id);
+    const property = find(d, "properties", unit?.property_id);
     const tenant = find(d, "tenants", lease.tenant_id);
+    const water = d.charges.find((c) => c.lease_id === lease.id && c.type === "water" && c.period === month && c.curr_reading != null);
+    const brought = rows[i - 1]?.balance || 0;
+    // Each entry is [label, amount]; only the ones that apply are listed
+    const items = LINES.filter(([k]) => row[k]).map(([k, label]) => [k === "water" && water ? `Water (${water.prev_reading} to ${water.curr_reading})` : label, row[k]]);
+    const after = [
+      brought > 0 && ["Arrears brought forward", brought],
+      brought < 0 && ["Credit brought forward", brought],
+      row.paid > 0 && ["Paid this month", -row.paid],
+      row.written > 0 && ["Written off", -row.written],
+    ].filter(Boolean);
     const number = `INV-${month.replace("-", "")}-${String(lease.id).slice(0, 4).toUpperCase()}`;
-    return [{ lease, tenant, number, name: leaseName(d, lease), row: rows[i], brought: rows[i - 1]?.balance || 0 }];
-  }).filter((v) => `${v.name} ${v.number}`.toLowerCase().includes(search.toLowerCase()));
+    const house = unitName(d, unit);
+    return [{ id: lease.id, number, tenant, property, house, items, after, balance: row.balance, pay: payLines(property, unit?.name) }];
+  }).filter((v) => `${v.tenant?.name} ${v.house} ${v.number}`.toLowerCase().includes(search.toLowerCase()));
 
-  // Payment details entered on the tenant's property
-  const payTo = (v) => find(d, "properties", find(d, "units", v.lease.unit_id)?.property_id)?.pay_details;
-
-  const whatsapp = (v) => {
-    const lines = LINES.filter(([k]) => v.row[k]).map(([k, label]) => `${label}: ${money(v.row[k])}`);
-    const text = [`${company}: invoice ${v.number}`, v.name, ...lines, `Brought forward: ${money(v.brought)}`, `Paid: ${money(v.row.paid)}`, `Balance due: ${money(v.row.balance)}`, payTo(v) ? `How to pay: ${payTo(v)}` : ""].join("\n");
-    let phone = String(v.tenant?.phone || "").replace(/\D/g, "");
-    if (phone.startsWith("0")) phone = "254" + phone.slice(1);
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank");
-  };
+  const total = (v) => (v.balance < 0 ? ["Credit in your favour", -v.balance] : ["Total due", v.balance]);
+  const whatsapp = (v) => sendWhatsApp(v.tenant?.phone, [
+    `*${company}*`, `Invoice ${v.number}, ${monthName(month)}`, `Tenant: ${v.tenant?.name}`, `House: ${v.house}`, v.property?.address,
+    " ", ...[...v.items, ...v.after].map(([label, n]) => `${label}: ${money(n)}`), `*${total(v)[0]}: ${money(total(v)[1])}*`,
+    v.pay.length && " ", v.pay.length && "How to pay:", ...v.pay,
+  ]);
+  const line = ([label, n]) => <p className="row" key={label}><span>{label}</span><span>{money(n)}</span></p>;
 
   return (
     <>
@@ -41,9 +55,9 @@ export default function Invoices({ d }) {
       <div className="card">
         {invoices.length === 0 && <p>No invoices for this month.</p>}
         {invoices.map((v) => (
-          <button key={v.lease.id} type="button" className="rowlink" onClick={() => setOpen(v)}>
-            <span>{v.name}<small className="inv-no">{v.number}</small></span>
-            <b>{money(v.row.balance)}</b>›
+          <button key={v.id} type="button" className="rowlink" onClick={() => setOpen(v)}>
+            <span>{v.tenant?.name}<small className="inv-no">{v.house} · {v.number}</small></span>
+            <b>{money(v.balance)}</b>›
           </button>
         ))}
       </div>
@@ -51,14 +65,14 @@ export default function Invoices({ d }) {
         <Modal title="Invoice" onClose={() => setOpen(null)}>
           <div className="receipt">
             <p className="receipt-brand">{company}</p>
-            <p>{open.number} · {open.row.month}</p>
-            <p><b>{open.name}</b></p>
-            {LINES.filter(([k]) => open.row[k]).map(([k, label]) => <p className="row" key={k}><span>{label}</span><span>{money(open.row[k])}</span></p>)}
-            <p className="row"><span>Brought forward</span><span>{money(open.brought)}</span></p>
-            <p className="row"><span>Paid this month</span><span>- {money(open.row.paid)}</span></p>
-            {open.row.written > 0 && <p className="row"><span>Written off</span><span>- {money(open.row.written)}</span></p>}
-            <p className="row"><b>Balance due</b><b>{money(open.row.balance)}</b></p>
-            {payTo(open) && <p><b>How to pay:</b> {payTo(open)}</p>}
+            <p><b>{open.property?.name}</b>{open.property?.address && <><br />{open.property.address}</>}</p>
+            <p>{open.number} · {monthName(month)}<br />Tenant: <b>{open.tenant?.name}</b><br />House: {open.house}</p>
+            <hr />
+            {open.items.map(line)}
+            {open.after.map(line)}
+            <hr />
+            <p className="row"><b>{total(open)[0]}</b><b>{money(total(open)[1])}</b></p>
+            {open.pay.length > 0 && <p><b>How to pay</b>{open.pay.map((l) => <span key={l}><br />{l}</span>)}</p>}
           </div>
           <button type="button" className="btn" onClick={() => window.print()}>Print or save PDF</button>
           <button type="button" className="btn" onClick={() => whatsapp(open)}>Send on WhatsApp</button>
