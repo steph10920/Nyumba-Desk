@@ -683,3 +683,11 @@ dialog.popup::backdrop { background: rgb(5 20 12 / .6); backdrop-filter: blur(2p
 .agree-edit input, .agree-edit textarea { display: block; width: 100%; }
 .prop-agree > * { margin-bottom: 8px; }
 .prop-agree textarea { display: block; width: 100%; }
+
+.late { border-left: 5px solid #c4244c; margin-bottom: 12px; padding: 12px 16px; }
+.late summary { font-weight: 700; color: #c4244c; cursor: pointer; }
+.check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.check span { flex: 1; }
+.check button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--ink); }
+.check button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+.check input { flex-basis: 100%; }

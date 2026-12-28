@@ -20,9 +20,12 @@ export default function Invoices({ d }) {
     return [{ lease, tenant, number, name: leaseName(d, lease), row: rows[i], brought: rows[i - 1]?.balance || 0 }];
   }).filter((v) => `${v.name} ${v.number}`.toLowerCase().includes(search.toLowerCase()));
 
+  // Payment details entered on the tenant's property
+  const payTo = (v) => find(d, "properties", find(d, "units", v.lease.unit_id)?.property_id)?.pay_details;
+
   const whatsapp = (v) => {
     const lines = LINES.filter(([k]) => v.row[k]).map(([k, label]) => `${label}: ${money(v.row[k])}`);
-    const text = [`${company}: invoice ${v.number}`, v.name, ...lines, `Brought forward: ${money(v.brought)}`, `Paid: ${money(v.row.paid)}`, `Balance due: ${money(v.row.balance)}`].join("\n");
+    const text = [`${company}: invoice ${v.number}`, v.name, ...lines, `Brought forward: ${money(v.brought)}`, `Paid: ${money(v.row.paid)}`, `Balance due: ${money(v.row.balance)}`, payTo(v) ? `How to pay: ${payTo(v)}` : ""].join("\n");
     let phone = String(v.tenant?.phone || "").replace(/\D/g, "");
     if (phone.startsWith("0")) phone = "254" + phone.slice(1);
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank");
@@ -55,6 +58,7 @@ export default function Invoices({ d }) {
             <p className="row"><span>Paid this month</span><span>- {money(open.row.paid)}</span></p>
             {open.row.written > 0 && <p className="row"><span>Written off</span><span>- {money(open.row.written)}</span></p>}
             <p className="row"><b>Balance due</b><b>{money(open.row.balance)}</b></p>
+            {payTo(open) && <p><b>How to pay:</b> {payTo(open)}</p>}
           </div>
           <button type="button" className="btn" onClick={() => window.print()}>Print or save PDF</button>
           <button type="button" className="btn" onClick={() => whatsapp(open)}>Send on WhatsApp</button>

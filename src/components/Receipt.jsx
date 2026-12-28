@@ -2,6 +2,8 @@ import { Modal } from "./ui";
 import { typeLabel } from "../fields";
 import { find, leaseStats, money, unitName } from "../utils";
 
+import { sendWhatsApp } from "../whatsapp";
+
 export default function Receipt({ d, payment, onClose }) {
   const lease = find(d, "leases", payment.lease_id);
   const tenant = find(d, "tenants", lease?.tenant_id);
@@ -27,6 +29,7 @@ export default function Receipt({ d, payment, onClose }) {
         <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>
       <button className="btn" onClick={() => window.print()}>Print receipt</button>
+      <button className="btn" onClick={() => sendWhatsApp(tenant?.phone, [`${d.workspace_settings?.[0]?.company_name || "Nyumba Hub"}: payment receipt`, ...rows.map(([k, v]) => `${k}: ${v}`)])}>Send on WhatsApp</button>
     </Modal>
   );
 }

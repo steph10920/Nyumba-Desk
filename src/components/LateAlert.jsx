@@ -1,0 +1,34 @@
+import { sendWhatsApp } from "../whatsapp";
+import { find, leaseName, leaseStats, money } from "../utils";
+
+// Tenants who are behind. Until the 5th, this month's rent is not yet late.
+export function lateTenants(d) {
+  const early = new Date().getDate() <= 5;
+  return d.leases.filter((l) => l.status === "active").map((l) => {
+    const balance = leaseStats(l, d.payments, d.charges, d.write_offs).balance;
+    return { l, late: balance - (early ? Number(l.rent || 0) + Number(l.garbage_fee || 0) : 0) };
+  }).filter((x) => x.late > 0.5).sort((a, b) => b.late - a.late);
+}
+
+export default function LateAlert({ d, go }) {
+  const late = lateTenants(d);
+  if (!late.length) return null;
+  return (
+    <details className="card late">
+      <summary>⚠ {late.length} late {late.length === 1 ? "payment" : "payments"}: {money(late.reduce((t, x) => t + x.late, 0))}</summary>
+      {late.map(({ l, late: amount }) => {
+        const tenant = find(d, "tenants", l.tenant_id);
+        const unit = find(d, "units", l.unit_id);
+        const how = find(d, "properties", unit?.property_id)?.pay_details;
+        const notice = () => sendWhatsApp(tenant?.phone, [`Dear ${tenant?.name},`, `Your balance of ${money(amount)} is overdue. Please pay as soon as you can, or contact us.`, how && `How to pay: ${how}`, d.workspace_settings?.[0]?.company_name]);
+        return (
+          <p className="row" key={l.id}>
+            <span>{leaseName(d, l)} · <b>{money(amount)}</b></span>
+            <button type="button" className="link" onClick={notice}>WhatsApp</button>
+          </p>
+        );
+      })}
+      <button type="button" className="btn small" onClick={() => go("reminders")}>Send reminders</button>
+    </details>
+  );
+}
