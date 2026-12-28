@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { BiometricAuth } from "@aparajita/capacitor-biometric-auth";
 import { SecureStorage } from "@aparajita/capacitor-secure-storage";
+import { showLogin } from "../phone";
 import { supabase } from "../supabase";
 import { ask } from "../popups";
 
@@ -46,7 +47,7 @@ export function FingerprintSwitch({ userId }) {
   const turnOn = async () => {
     if (!(await canUseFingerprint())) return setMsg("Add a fingerprint in your phone's settings first.");
     const email = (await supabase.auth.getSession()).data.session?.user.email;
-    const password = await ask(`Enter the password for ${email} once, so your fingerprint can sign you in.`, { title: "Fingerprint sign-in", ok: "Turn on", value: "", secret: true });
+    const password = await ask(`Enter the password for ${showLogin(email)} once, so your fingerprint can sign you in.`, { title: "Fingerprint sign-in", ok: "Turn on", value: "", secret: true });
     if (!password || !(await confirmIdentity())) return;
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return setMsg(/invalid login/i.test(error.message) ? "That password is not correct." : error.message);

@@ -1,10 +1,13 @@
 import { supabase } from "../supabase";
 import ThemeSwitch from "../components/ThemeSwitch";
 import { FingerprintSwitch } from "../components/Fingerprint";
+import ChangeEmail from "../components/ChangeEmail";
+import { isPhoneLogin } from "../phone";
 import Credit from "../components/Credit";
 import { Avatar } from "../components/ui";
 
-export default function Profile({ name, role, userId, groups, go, Icon }) {
+export default function Profile({ name, role, userId, email, groups, go, Icon }) {
+  const isPhone = isPhoneLogin(email);
   const signOut = () => {
     sessionStorage.setItem("manualSignOut", "1"); // so the fingerprint prompt does not pop straight back up
     supabase.auth.signOut();
@@ -20,6 +23,7 @@ export default function Profile({ name, role, userId, groups, go, Icon }) {
           ))}
         </section>
       ))}
+      {!isPhone && <ChangeEmail />}
       <section className="card prefs">
         <h3>Preferences</h3>
         <ThemeSwitch />

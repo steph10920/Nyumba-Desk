@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { canUseFingerprint, confirmIdentity, forgetLogin, saveLogin, savedLogin } from "../components/Fingerprint";
+import { isPhoneLogin, toEmail } from "../phone";
 import { supabase } from "../supabase";
 
 const POINTS = [
@@ -29,7 +30,7 @@ export default function Login({ notice }) {
     if (!(await confirmIdentity())) return;
     setBusy(true);
     localStorage.removeItem("lastActive");
-    const { data, error } = await supabase.auth.signInWithPassword(saved || f);
+    const { data, error } = await supabase.auth.signInWithPassword({ ...(saved || f), email: toEmail((saved || f).email) });
     if (!error) {
       localStorage.setItem("fingerprint", data.user.id);
       if (!saved) await saveLogin(f);
@@ -56,6 +57,7 @@ export default function Login({ notice }) {
 
   const forgot = async () => {
     if (!f.email) return setMsg({ text: "Type your email address first.", ok: false });
+    if (isPhoneLogin(toEmail(f.email))) return setMsg({ text: "Ask your admin to set a new password for your phone number.", ok: false });
     // The link must open the website; inside the app the page address is not a real website
     const redirectTo = import.meta.env.VITE_SITE_URL || (window.Capacitor?.isNativePlatform() ? undefined : window.location.origin);
     const { error } = await supabase.auth.resetPasswordForEmail(f.email, { redirectTo });
@@ -67,7 +69,7 @@ export default function Login({ notice }) {
     setMsg({ text: "", ok: false });
     setBusy(true);
     localStorage.removeItem("lastActive");
-    const { data, error } = signingIn ? await supabase.auth.signInWithPassword(f) : await supabase.auth.signUp(f);
+    const { data, error } = signingIn ? await supabase.auth.signInWithPassword({ ...f, email: toEmail(f.email) }) : await supabase.auth.signUp(f);
     setBusy(false);
     if (error) setMsg({ text: error.message, ok: false });
     else if (!signingIn && !data.session) setMsg({ text: "Check your email to confirm your account, then sign in.", ok: true });
@@ -100,8 +102,8 @@ export default function Login({ notice }) {
 
           {notice && <p className="notice" role="status">{notice}</p>}
 
-          <label>Email address
-            <input type="email" required autoComplete="email" placeholder="you@example.com"
+          <label>{signingIn ? "Email or phone" : "Email address"}
+            <input type={signingIn ? "text" : "email"} required autoComplete="username" placeholder={signingIn ? "Email or phone number" : "you@example.com"}
               value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
           </label>
 

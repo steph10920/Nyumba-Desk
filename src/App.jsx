@@ -209,7 +209,7 @@ export default function App() {
   const menu = MAIN.filter(([k]) => k === "profile" || allowed.includes(k));
   const more = GROUPS.map(([title, items]) => [title, items.filter(([k]) => allowed.includes(k) && !MAIN.some(([m]) => m === k))]).filter(([, items]) => items.length);
   const views = {
-    profile: <Profile name={displayName} role={roleLabel(me.role)} userId={session.user.id} groups={more} go={go} Icon={Icon} />,
+    profile: <Profile name={displayName} role={roleLabel(me.role)} userId={session.user.id} email={session.user.email} groups={more} go={go} Icon={Icon} />,
     agreements: <Agreements {...props} />,
     invoices: <Invoices {...props} />,
     deposits: <Deposits {...props} />,

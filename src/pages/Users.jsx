@@ -1,6 +1,8 @@
 import { DeleteButton } from "../components/ui";
 import { useState } from "react";
 import { supabase } from "../supabase";
+import PhoneStaff from "../components/PhoneStaff";
+import { showLogin } from "../phone";
 import AddForm from "../components/AddForm";
 import DataTable from "../components/DataTable";
 import { ROLES, roleLabel } from "../permissions";
@@ -23,6 +25,7 @@ export default function Users({ d, reload, me }) {
       <AddForm table="invites" button="Add user" onDone={reload}
         transform={(r) => ({ ...r, email: r.email.trim().toLowerCase() })}
         fields={[["email", "Email address", "email", [], true], ["full_name", "Full name"], ["role", "Access level", "select", ROLES, true]]} />
+      <PhoneStaff reload={reload} />
       {err && <p className="err">{err}</p>}
 
       <h2 className="gap">Access levels</h2>
@@ -33,7 +36,7 @@ export default function Users({ d, reload, me }) {
         rows={team}
         cols={[
           ["Name", (p) => p.full_name || "–"],
-          ["Email", (p) => p.email],
+          ["Email or phone", (p) => showLogin(p.email)],
           ["Access level", (p) => p.id === me.id ? roleLabel(p.role) : (
             <select value={p.role} onChange={(e) => update(p.id, { role: e.target.value })}>
               {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
