@@ -1,10 +1,12 @@
 import { payLines } from "../payment";
+import { useEffect, useState } from "react";
+import { supabase } from "../supabase";
 import { sendWhatsApp } from "../whatsapp";
 import { find, leaseName, leaseStats, money } from "../utils";
 
 // Tenants who are behind. Until the 5th, this month's rent is not yet late.
-export function lateTenants(d) {
-  const early = new Date().getDate() <= 5;
+export function lateTenants(d, dueDay = 5) {
+  const early = new Date().getDate() <= dueDay;
   return d.leases.filter((l) => l.status === "active").map((l) => {
     const balance = leaseStats(l, d.payments, d.charges, d.write_offs).balance;
     return { l, late: balance - (early ? Number(l.rent || 0) + Number(l.garbage_fee || 0) : 0) };
@@ -12,7 +14,12 @@ export function lateTenants(d) {
 }
 
 export default function LateAlert({ d, go }) {
-  const late = lateTenants(d);
+  const [dueDay, setDueDay] = useState(5);
+  // The day set under Settings; 5 until one is saved
+  useEffect(() => {
+    supabase.from("automation_settings").select("due_day").maybeSingle().then(({ data }) => data && setDueDay(data.due_day));
+  }, []);
+  const late = lateTenants(d, dueDay);
   if (!late.length) return null;
   return (
     <details className="card late">

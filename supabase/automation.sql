@@ -1,5 +1,5 @@
 -- Rent reminders and late fees. Run after agreements.sql (it uses my_owner()).
-create table public.automation_settings (
+create table if not exists public.automation_settings (
   owner_id uuid primary key,
   reminders boolean not null default false,
   due_day int not null default 5 check (due_day between 1 and 28),
@@ -11,6 +11,7 @@ create table public.automation_settings (
   fee_is_percent boolean not null default false
 );
 alter table public.automation_settings enable row level security;
+drop policy if exists admin_automation on public.automation_settings;
 create policy admin_automation on public.automation_settings for all
   using (owner_id = public.my_owner() and exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'))
   with check (owner_id = public.my_owner() and exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));

@@ -13,6 +13,16 @@ export const occupancy = (d, unitId) => {
   return lease ? { lease, tenant: find(d, "tenants", lease.tenant_id) } : null;
 };
 
+// Rent and garbage fee that applied in a month ("YYYY-MM"): old amounts are kept in rent_history
+export const rateAt = (l, month) => (l.rent_history || []).find((h) => month < h.before) || l;
+const monthKey = (l, i) => {
+  const s = new Date(l.start_date || l.created_at);
+  const t = new Date(s.getFullYear(), s.getMonth() + i, 1);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`;
+};
+// Total rent or garbage fee billed over the first `months` months
+export const billedFor = (l, months, field = "rent") =>
+  Array.from({ length: Math.max(months, 0) }, (_, i) => Number(rateAt(l, monthKey(l, i))[field] || 0)).reduce((a, b) => a + b, 0);
 const monthsInclusive = (a, b) => (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1;
 // Rent is treated as due from the lease's start month. Balance > 0 means the tenant is in arrears.
 // "owed" is real debt (each category's positive balance, never offset by credit in another category).
@@ -33,9 +43,9 @@ export function leaseStats(l, payments, charges = [], writeOffs = []) {
   };
   // Rent and the garbage fee are billed monthly from the start month; water and other bills come from entered charges.
   const parts = {
-    rent: part("rent", months * Number(l.rent), written),
+    rent: part("rent", billedFor(l, months), written),
     water: part("water", sum(bills.filter((c) => c.type === "water"))),
-    garbage: part("garbage", months * Number(l.garbage_fee || 0) + sum(bills.filter((c) => c.type === "garbage"))),
+    garbage: part("garbage", billedFor(l, months, "garbage_fee") + sum(bills.filter((c) => c.type === "garbage"))),
     other: part("other", sum(bills.filter((c) => c.type === "other"))),
   };
   const all = Object.values(parts);
@@ -80,7 +90,7 @@ export function waNumber(raw) {
 export function rentPosition(l, d) {
   const s = leaseStats(l, d.payments, d.charges, d.write_offs);
   const rb = Math.max(s.parts.rent.balance, 0);
-  const prevBilled = Math.max(s.months - 1, 0) * Number(l.rent);
+  const prevBilled = billedFor(l, s.months - 1);
   const bf = Math.min(rb, Math.max(prevBilled - s.parts.rent.paid - s.parts.rent.credit, 0));
   return { ...s, bf, due: rb - bf };
 }
@@ -98,7 +108,7 @@ export function monthlyStatement(l, d) {
   });
   if (!keys.length) return { rows: [], billed: 0, paid: 0, written: 0, balance: 0 };
 
-  const rows = keys.map((month) => ({ month, rent: Number(l.rent) || 0, garbage: Number(l.garbage_fee || 0), water: 0, other: 0, paid: 0, written: 0 }));
+  const rows = keys.map((month) => ({ month, rent: Number(rateAt(l, month).rent) || 0, garbage: Number(rateAt(l, month).garbage_fee || 0), water: 0, other: 0, paid: 0, written: 0 }));
   const at = (date) => {
     const k = String(date || "").slice(0, 7);
     const i = keys.indexOf(k);

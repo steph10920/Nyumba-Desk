@@ -2,7 +2,7 @@ import { Avatar } from "../components/ui";
 import { useState } from "react";
 import DataTable from "../components/DataTable";
 import { unitTypeLabel } from "../fields";
-import { activeLeases, daysUntil, find, leaseStats, money, occupancy, owed, thisMonth, unitName } from "../utils";
+import { activeLeases, daysUntil, find, leaseStats, money, occupancy, owed, thisMonth, unitName, billedFor } from "../utils";
 
 const sum = (rows, f) => rows.reduce((t, x) => t + f(x), 0);
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -17,7 +17,7 @@ export default function Dashboard({ d, openProperty, go }) {
   const stats = active.map((l) => {
     const s = leaseStats(l, d.payments, d.charges, d.write_offs);
     const rb = Math.max(s.parts.rent.balance, 0);
-    const prevBilled = Math.max(s.months - 1, 0) * Number(l.rent);
+    const prevBilled = billedFor(l, s.months - 1);
     const bf = Math.min(rb, Math.max(prevBilled - s.parts.rent.paid - s.parts.rent.credit, 0));
     return { ...l, ...s, bf, due: rb - bf };
   });

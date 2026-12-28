@@ -3,6 +3,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const ok = () => new Response("ok", { status: 200 });
+const billed = (l: any, start: Date, months: number, field: string) => Array.from({ length: months }, (_, i) => {
+  const month = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1)).toISOString().slice(0, 7);
+  return Number(((l.rent_history ?? []).find((h: any) => month < h.before) ?? l)[field] || 0);
+}).reduce((a, b) => a + b, 0);
+
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const ORDER = ["rent", "garbage", "water", "other"];
 
@@ -15,8 +20,8 @@ function balances(l: any, pays: any[], bills: any[], writeOffs: any[]) {
   const sum = (rows: any[]) => rows.reduce((t, x) => t + Number(x.amount), 0);
   const paid = (t: string) => sum(pays.filter((p) => (p.type || "rent") === t));
   return {
-    rent: months * Number(l.rent) - paid("rent") - sum(writeOffs),
-    garbage: months * Number(l.garbage_fee || 0) + sum(bills.filter((c) => c.type === "garbage")) - paid("garbage"),
+    rent: billed(l, start, months, "rent") - paid("rent") - sum(writeOffs),
+    garbage: billed(l, start, months, "garbage_fee") + sum(bills.filter((c) => c.type === "garbage")) - paid("garbage"),
     water: sum(bills.filter((c) => c.type === "water")) - paid("water"),
     other: sum(bills.filter((c) => c.type === "other")) - paid("other"),
   } as Record<string, number>;

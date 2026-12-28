@@ -4,6 +4,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 const env = (k: string) => Deno.env.get(k) ?? "";
 const sum = (rows: any[] | null) => (rows ?? []).reduce((t, x) => t + Number(x.amount), 0);
 
+const billed = (l: any, start: Date, months: number, field: string) => Array.from({ length: months }, (_, i) => {
+  const month = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1)).toISOString().slice(0, 7);
+  return Number(((l.rent_history ?? []).find((h: any) => month < h.before) ?? l)[field] || 0);
+}).reduce((a, b) => a + b, 0);
+
 Deno.serve(async (req) => {
   if (!env("CRON_SECRET") || req.headers.get("x-cron-secret") !== env("CRON_SECRET")) return new Response("Forbidden", { status: 403 });
   const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
@@ -24,7 +29,7 @@ Deno.serve(async (req) => {
       db.from("write_offs").select("amount").eq("lease_id", l.id),
     ]);
     if (pays.error || offs.error) throw new Error("Could not read payments");
-    return months * Number(l.rent) - sum(pays.data.filter((p) => (p.type || "rent") === "rent")) - sum(offs.data);
+    return billed(l, start, months, "rent") - sum(pays.data.filter((p) => (p.type || "rent") === "rent")) - sum(offs.data);
   };
 
   const { data: rules } = await db.from("automation_settings").select("*");
