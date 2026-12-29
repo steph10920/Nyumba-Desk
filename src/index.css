@@ -694,3 +694,8 @@ dialog.popup::backdrop { background: rgb(5 20 12 / .6); backdrop-filter: blur(2p
 .runrow { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
 .runrow .rowlink { flex: 1; min-width: 0; border: 0; }
 .runrow input { width: 20px; height: 20px; flex: none; accent-color: var(--brand); }
+
+.set { padding: 0 16px; margin-bottom: 12px; max-width: 720px; }
+.set > summary { padding: 16px 0; font-weight: 700; cursor: pointer; }
+.set-body, .set > form { display: grid; gap: 12px; padding-bottom: 16px; }
+.set-body > label input { display: block; width: 100%; }

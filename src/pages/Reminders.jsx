@@ -1,7 +1,6 @@
-import { ask } from "../popups";
 import { useState } from "react";
 import DataTable from "../components/DataTable";
-import { requestPayment } from "../messaging";
+import { payLines } from "../payment";
 import { activeLeases, find, money, rentPosition, thisMonth, unitName, waNumber } from "../utils";
 
 const DEFAULTS = {
@@ -48,6 +47,9 @@ export default function Reminders({ d, reload }) {
 
   const payInfo = (r) => {
     const unit = find(d, "units", r.unit_id);
+    // The property's own payment details come first
+    const lines = payLines(find(d, "properties", unit?.property_id), unit?.name);
+    if (lines.length) return lines.join(", ");
     const text = cfg.payment_instructions || "";
     if (text.includes("{code}")) return text.replace(/\{code\}/g, unit?.pay_code || "");
     return cfg.paybill_number && unit?.pay_code
@@ -67,17 +69,6 @@ export default function Reminders({ d, reload }) {
   const open = (r) => {
     window.open(`https://wa.me/${numberFor(r)}?text=${encodeURIComponent(messageFor(r))}`, "_blank", "noopener");
     setOpened(new Set(opened).add(r.id));
-  };
-  const request = async (r) => {
-    const name = find(d, "tenants", r.tenant_id)?.name || "the tenant";
-    const asked = await ask(`Amount to request from ${name} (KES)`, { title: "Request payment", ok: "Send request", value: String(Math.ceil(r.balance)) });
-    if (!asked) return;
-    setNote({ ok: true, text: "Sending the payment request…" });
-    const res = await requestPayment(r.id, Number(asked));
-    setNote(res.ok
-      ? { ok: true, text: `Payment request sent to ${name}. They get a prompt on their phone, and the payment is recorded automatically once they approve it.` }
-      : { ok: false, text: `Could not send: ${res.error}` });
-    reload();
   };
 
   const next = rows.find((r) => numberFor(r) && !opened.has(r.id));
@@ -158,7 +149,6 @@ export default function Reminders({ d, reload }) {
         actions={(r) => numberFor(r) ? (
           <>
             <button className="btn small" onClick={() => open(r)}>{opened.has(r.id) ? "Open again" : "Remind on WhatsApp"}</button>{" "}
-            {cfg.intasend_connected && <button className="link act" onClick={() => request(r)}>Request M-Pesa payment</button>}
           </>
         ) : <span className="muted">Add a phone number</span>}
       />

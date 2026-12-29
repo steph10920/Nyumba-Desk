@@ -11,7 +11,7 @@ export async function buildBody(d, lease) {
       const [y, m, day] = (lease.start_date || "").split("-");
       const own = await supabase.from("agreement_templates").select("*").maybeSingle();
       if (own.error) return ({ error: own.error.message });
-      if (!own.data) return ({ error: "Set up your agreement under Settings first." });
+      if (!own.data) return ({ error: "Add the landlord details under Settings first." });
       const main = await supabase.from("property_agreements").select("text").eq("property_id", unit?.property_id).maybeSingle();
       const values = {
         location: own.data.location, house_no: unit ? unitName(d, unit) : "______",

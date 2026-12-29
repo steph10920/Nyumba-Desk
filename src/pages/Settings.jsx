@@ -1,5 +1,5 @@
 import AutomationSettings from "../components/AutomationSettings";
-import AgreementSettings from "../components/AgreementSettings";
+import LandlordDetails from "../components/LandlordDetails";
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase";
 import { checkWhatsApp, sendWhatsApp } from "../messaging";
@@ -58,15 +58,15 @@ export default function Settings({ d, reload, me }) {
 
   return (
     <>
-      <h2>Settings</h2>
-      <p className="sub">Tenants receive their account messages on WhatsApp automatically. You only need your company details. No Meta or WhatsApp account is needed.</p>
+      <div className="pagehead"><div><h2>Settings</h2><p>Payment details and agreement wording are set on each property.</p></div></div>
 
-      <form className="add settings" onSubmit={save}>
-        <h3>Company details</h3>
+      <details className="card set" open>
+        <summary>🏢 Company</summary>
+        <form className="set-body" onSubmit={save}>
         <label>Company name (shown in every message)<input value={f.company_name} onChange={set("company_name")} placeholder="Your company or agency name" /></label>
         <label>Contact phone for tenants<input value={f.contact_phone} onChange={set("contact_phone")} placeholder="0712 345 678" /></label>
-        <label>Payment instructions
-          <input value={f.payment_instructions} onChange={set("payment_instructions")} placeholder="Pay via M-Pesa Paybill 123456, account: your unit number" />
+        <label>Payment instructions (used when a property has none)
+          <input value={f.payment_instructions} onChange={set("payment_instructions")} />
         </label>
 
         <details className="guide" open={!!cur.wa_phone_number_id}>
@@ -88,21 +88,28 @@ export default function Settings({ d, reload, me }) {
           <label>Template language code<input value={f.wa_lang} onChange={set("wa_lang")} /></label>
         </details>
 
-        <button className="btn">Save settings</button>
+        <button className="btn">Save</button>
         {msg && <p className={msg.ok ? "ok" : "err"}>{msg.text}</p>}
       </form>
+      </details>
 
-      <div className="titlerow gap"><h2>WhatsApp sending</h2><button className="link act" onClick={check}>Check again</button></div>
-      {conn && <p className={conn.ok ? "ok" : "err"}>{conn.text}</p>}
+      {me.role === "admin" && (
+        <details className="card set"><summary>🖊 Landlord details for agreements</summary><LandlordDetails me={me} /></details>
+      )}
+      {me.role === "admin" && (
+        <details className="card set"><summary>⏰ Rent due day, reminders and late fees</summary><AutomationSettings me={me} /></details>
+      )}
 
-      <h2 className="gap">Send a test message</h2>
-      <div className="add">
-        <label>Phone number<input value={testPhone} onChange={(e) => setTestPhone(e.target.value)} placeholder="0712 345 678" /></label>
-        <button className="btn" type="button" onClick={test} disabled={!testPhone.trim()}>Send test</button>
-      </div>
-      {testMsg && <p className={testMsg.ok ? "ok" : "err"}>{testMsg.text}</p>}
-      {me.role === "admin" && <AgreementSettings me={me} />}
-      {me.role === "admin" && <AutomationSettings me={me} />}
+      <details className="card set">
+        <summary>💬 WhatsApp connection</summary>
+        <div className="set-body">
+          {conn && <p className={conn.ok ? "ok" : "err"}>{conn.text}</p>}
+          <button type="button" className="link" onClick={check}>Check again</button>
+          <label>Send a test message to<input value={testPhone} onChange={(e) => setTestPhone(e.target.value)} placeholder="0712 345 678" /></label>
+          <button className="btn" type="button" onClick={test} disabled={!testPhone.trim()}>Send test</button>
+          {testMsg && <p className={testMsg.ok ? "ok" : "err"}>{testMsg.text}</p>}
+        </div>
+      </details>
     </>
   );
 }
