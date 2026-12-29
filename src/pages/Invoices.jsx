@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "../supabase";
 import { Modal } from "../components/ui";
 import { payLines } from "../payment";
 import { sendWhatsApp } from "../whatsapp";
@@ -12,6 +13,21 @@ export default function Invoices({ d }) {
   const [month, setMonth] = useState(thisMonth);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(null);
+  const [sent, setSent] = useState([]);
+  const [unsentOnly, setUnsentOnly] = useState(false);
+  const [err, setErr] = useState("");
+
+  const loadSent = useCallback(async () => {
+    const { data, error } = await supabase.from("invoice_sent").select("lease_id").eq("month", month);
+    if (error) setErr(error.message); else { setSent(data.map((r) => r.lease_id)); setErr(""); }
+  }, [month]);
+  useEffect(() => { loadSent(); }, [loadSent]);
+  const mark = async (id, yes) => {
+    const { error } = yes
+      ? await supabase.from("invoice_sent").upsert({ lease_id: id, month })
+      : await supabase.from("invoice_sent").delete().eq("lease_id", id).eq("month", month);
+    if (error) setErr(error.message); else loadSent();
+  };
   const company = d.workspace_settings?.[0]?.company_name || "Nyumba Hub";
 
   const invoices = d.leases.flatMap((lease) => {
@@ -38,27 +54,33 @@ export default function Invoices({ d }) {
   }).filter((v) => `${v.tenant?.name} ${v.house} ${v.number}`.toLowerCase().includes(search.toLowerCase()));
 
   const total = (v) => (v.balance < 0 ? ["Credit in your favour", -v.balance] : ["Total due", v.balance]);
-  const whatsapp = (v) => sendWhatsApp(v.tenant?.phone, [
+  const whatsapp = (v) => { mark(v.id, true); sendWhatsApp(v.tenant?.phone, [
     `*${company}*`, `Invoice ${v.number}, ${monthName(month)}`, `Tenant: ${v.tenant?.name}`, `House: ${v.house}`, v.property?.address,
     " ", ...[...v.items, ...v.after].map(([label, n]) => `${label}: ${money(n)}`), `*${total(v)[0]}: ${money(total(v)[1])}*`,
     v.pay.length && " ", v.pay.length && "How to pay:", ...v.pay,
-  ]);
+  ]); };
   const line = ([label, n]) => <p className="row" key={label}><span>{label}</span><span>{money(n)}</span></p>;
 
   return (
     <>
-      <div className="pagehead"><div><h2>Invoices</h2><p>{invoices.length} for this month</p></div></div>
+      <div className="pagehead"><div><h2>Invoices</h2><p>{invoices.filter((v) => sent.includes(v.id)).length} of {invoices.length} sent</p></div></div>
       <div className="toolbar">
         <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month" />
         <input placeholder="Search tenant or house…" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
+      <label className="remember"><input type="checkbox" checked={unsentOnly} onChange={(e) => setUnsentOnly(e.target.checked)} /> Show only those not sent</label>
+      {err && <p className="err">{err}</p>}
       <div className="card">
         {invoices.length === 0 && <p>No invoices for this month.</p>}
-        {invoices.map((v) => (
-          <button key={v.id} type="button" className="rowlink" onClick={() => setOpen(v)}>
-            <span>{v.tenant?.name}<small className="inv-no">{v.house} · {v.number}</small></span>
-            <b>{money(v.balance)}</b>›
-          </button>
+        {invoices.filter((v) => !unsentOnly || !sent.includes(v.id)).map((v) => (
+          <div className="runrow" key={v.id}>
+            <input type="checkbox" checked={sent.includes(v.id)} onChange={(e) => mark(v.id, e.target.checked)} aria-label={`Sent to ${v.tenant?.name}`} />
+            <button type="button" className="rowlink" onClick={() => setOpen(v)}>
+              <span>{v.tenant?.name}<small className="inv-no">{v.house} · {v.number}</small></span>
+              <b>{money(v.balance)}</b>
+            </button>
+            <button type="button" className="btn small" onClick={() => whatsapp(v)}>WhatsApp</button>
+          </div>
         ))}
       </div>
       {open && (

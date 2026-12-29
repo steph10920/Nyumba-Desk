@@ -15,6 +15,7 @@ import Deposits from "./pages/Deposits";
 import Loader from "./components/Loader";
 import Agreements from "./pages/Agreements";
 import LateAlert from "./components/LateAlert";
+import Summary from "./pages/Summary";
 import Brand from "./components/Brand";
 import Dashboard from "./pages/Dashboard";
 import Properties from "./pages/Properties";
@@ -47,7 +48,7 @@ const toTop = () => {
 const GROUPS = [
   ["Overview", [["dashboard", "Dashboard"]]],
   ["Portfolio", [["properties", "Properties"], ["tenants", "Tenants"]]],
-  ["Finance", [["bills", "Water bills"], ["payments", "Payments"], ["reminders", "Reminders"], ["mpesa", "M-Pesa"], ["import", "Import payments"], ["reports", "Reports"], ["agreements", "Agreements"], ["invoices", "Invoices"], ["deposits", "Deposits"], ["expenses", "Expenses & owners"], ["activity", "Activity log"]]],
+  ["Finance", [["bills", "Water bills"], ["payments", "Payments"], ["reminders", "Reminders"], ["mpesa", "M-Pesa"], ["import", "Import payments"], ["reports", "Reports"], ["agreements", "Agreements"], ["invoices", "Invoices"], ["summary", "Monthly summary"], ["deposits", "Deposits"], ["expenses", "Expenses & owners"], ["activity", "Activity log"]]],
   ["Operations", [["maintenance", "Maintenance"], ["messages", "Messages"]]],
   ["Admin", [["users", "Users & access"], ["settings", "Settings"]]],
 ];
@@ -66,6 +67,7 @@ const ICONS = {
   profile: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" />,
   deposits: <path d="M4 7h16v12H4zM4 7l2-3h12l2 3M12 11v4" />,
   agreements: <path d="M6 3h9l4 4v14H6zM15 3v4h4M9 17c2-4 3 2 6-2" />,
+  summary: <path d="M4 20V10M10 20V4M16 20v-7M3 20h18" />,
   invoices: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />,
   expenses: <path d="M4 6h16v12H4zM4 10h16M8 15h4" />,
   activity: <path d="M3 12h4l3-8 4 16 3-8h4" />,
@@ -213,6 +215,7 @@ export default function App() {
     profile: <Profile name={displayName} role={roleLabel(me.role)} userId={session.user.id} email={session.user.email} groups={more} go={go} Icon={Icon} />,
     agreements: <Agreements {...props} />,
     invoices: <Invoices {...props} />,
+    summary: <Summary {...props} />,
     deposits: <Deposits {...props} />,
     expenses: <Expenses {...props} />,
     activity: <Activity {...props} />,

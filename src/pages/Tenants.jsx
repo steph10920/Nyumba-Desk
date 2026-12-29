@@ -1,3 +1,4 @@
+import RentIncrease from "../components/RentIncrease";
 import Documents from "../components/Documents";
 import MoveOut from "../components/MoveOut";
 import { DeleteButton, EditButton, Modal } from "../components/ui";
@@ -35,6 +36,7 @@ export default function Tenants({ d, reload }) {
   const [assigning, setAssigning] = useState(null);
   const [moving, setMoving] = useState(null);
   const [docs, setDocs] = useState(null);
+  const [raising, setRaising] = useState(null);
   const leaseFields = [
     ["start_date", "Start", "date", [], true], ["end_date", "End", "date"], ["rent", "Monthly rent", "number", [], true],
     ["deposit", "Deposit", "number"],
@@ -153,6 +155,7 @@ export default function Tenants({ d, reload }) {
                 <Fragment key={l.id}>
                   <EditButton table="leases" row={l} fields={leaseFields} title="Edit rent and lease" label={`Lease${tag}`} onDone={reload} />
                   <button className="link" onClick={() => setContract(l)}>Agreement{tag}</button>
+                  {canWrite("leases") && <button className="link" onClick={() => setRaising(l)}>Rent increase{tag}</button>}
                   {canWrite("leases") && <button className="link act" onClick={() => setMoving(l)}>Move out{tag}</button>}
                 </Fragment>
               );
@@ -164,6 +167,8 @@ export default function Tenants({ d, reload }) {
           </>
         )}
       />
+
+      {raising && <RentIncrease d={d} lease={raising} onClose={() => setRaising(null)} onSaved={reload} />}
 
       {docs && <Documents tenant={docs} onClose={() => setDocs(null)} />}
 

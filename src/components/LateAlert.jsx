@@ -2,14 +2,14 @@ import { payLines } from "../payment";
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase";
 import { sendWhatsApp } from "../whatsapp";
-import { find, leaseName, leaseStats, money } from "../utils";
+import { find, leaseName, leaseStats, money, rateAt, thisMonth } from "../utils";
 
 // Tenants who are behind. Until the 5th, this month's rent is not yet late.
 export function lateTenants(d, dueDay = 5) {
   const early = new Date().getDate() <= dueDay;
   return d.leases.filter((l) => l.status === "active").map((l) => {
     const balance = leaseStats(l, d.payments, d.charges, d.write_offs).balance;
-    return { l, late: balance - (early ? Number(l.rent || 0) + Number(l.garbage_fee || 0) : 0) };
+    return { l, late: balance - (early ? Number(rateAt(l, thisMonth()).rent || 0) + Number(rateAt(l, thisMonth()).garbage_fee || 0) : 0) };
   }).filter((x) => x.late > 0.5).sort((a, b) => b.late - a.late);
 }
 

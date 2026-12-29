@@ -24,6 +24,7 @@ async function activeLease(svc: any, owner: string, ref: string): Promise<any | 
 
 const billed = (l: any, start: Date, months: number, field: string) => Array.from({ length: months }, (_, i) => {
   const month = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1)).toISOString().slice(0, 7);
+  if (field === "rent" && l.next_rent_from && month >= l.next_rent_from) return Number(l.next_rent);
   return Number(((l.rent_history ?? []).find((h: any) => month < h.before) ?? l)[field] || 0);
 }).reduce((a, b) => a + b, 0);
 

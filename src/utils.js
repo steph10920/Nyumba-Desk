@@ -14,7 +14,8 @@ export const occupancy = (d, unitId) => {
 };
 
 // Rent and garbage fee that applied in a month ("YYYY-MM"): old amounts are kept in rent_history
-export const rateAt = (l, month) => (l.rent_history || []).find((h) => month < h.before) || l;
+export const rateAt = (l, month) =>
+  l.next_rent_from && month >= l.next_rent_from ? { ...l, rent: l.next_rent } : (l.rent_history || []).find((h) => month < h.before) || l;
 const monthKey = (l, i) => {
   const s = new Date(l.start_date || l.created_at);
   const t = new Date(s.getFullYear(), s.getMonth() + i, 1);

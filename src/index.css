@@ -691,3 +691,6 @@ dialog.popup::backdrop { background: rgb(5 20 12 / .6); backdrop-filter: blur(2p
 .check button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--ink); }
 .check button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
 .check input { flex-basis: 100%; }
+.runrow { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+.runrow .rowlink { flex: 1; min-width: 0; border: 0; }
+.runrow input { width: 20px; height: 20px; flex: none; accent-color: var(--brand); }
