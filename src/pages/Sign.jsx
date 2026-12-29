@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../supabase";
 import Loader from "../components/Loader";
+import ReportText from "../components/ReportText";
 import AgreementText from "../components/AgreementText";
 
 // The page a tenant opens from their private link
-export default function Sign({ token }) {
+export default function Sign({ token, report }) {
   const [doc, setDoc] = useState();
   const [name, setName] = useState("");
   const [agree, setAgree] = useState(false);
@@ -13,7 +14,7 @@ export default function Sign({ token }) {
   const pad = useRef(null);
   const drawing = useRef(false);
 
-  const load = () => supabase.rpc("get_agreement", { p_token: token }).then(({ data, error }) => { setDoc(data || null); if (error) setMsg(error.message); });
+  const load = () => supabase.rpc(report ? "get_inspection" : "get_agreement", { p_token: token }).then(({ data, error }) => { setDoc(data || null); if (error) setMsg(error.message); });
   useEffect(() => { load(); }, [token]);
 
   const point = (e) => {
@@ -37,7 +38,7 @@ export default function Sign({ token }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!drawn) return setMsg("Draw your signature in the box.");
-    const { error } = await supabase.rpc("sign_agreement", { p_token: token, p_name: name, p_signature: pad.current.toDataURL("image/png") });
+    const { error } = await supabase.rpc(report ? "sign_inspection" : "sign_agreement", { p_token: token, p_name: name, p_signature: pad.current.toDataURL("image/png") });
     if (error) return setMsg(error.message);
     setMsg("");
     load();
@@ -47,7 +48,7 @@ export default function Sign({ token }) {
   if (!doc) return <p className="signpage">{msg || "This link has expired or is not valid. Ask your landlord for a new one."}</p>;
   return (
     <div className="signpage">
-      <AgreementText copy={doc.body} signed={doc} />
+      {report ? <ReportText report={doc} /> : <AgreementText copy={doc.body} signed={doc} />}
       {doc.signed_at ? (
         <button className="btn" onClick={() => window.print()}>Print or save my copy</button>
       ) : (
@@ -56,8 +57,8 @@ export default function Sign({ token }) {
           <p>Sign with your finger:</p>
           <canvas ref={pad} width={600} height={220} className="pad" onPointerDown={down} onPointerMove={move} onPointerUp={() => { drawing.current = false; }} />
           <button type="button" className="link" onClick={clear}>Clear signature</button>
-          <label className="agree"><input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I have read this agreement and agree to it.</label>
-          <button className="btn">Sign agreement</button>
+          <label className="agree"><input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I have read this and agree with it.</label>
+          <button className="btn">Sign</button>
           {msg && <p className="err" role="alert">{msg}</p>}
         </form>
       )}

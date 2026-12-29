@@ -1,5 +1,6 @@
 import Sign from './pages/Sign.jsx'
 const signToken = new URLSearchParams(window.location.search).get('sign')
+const checkToken = new URLSearchParams(window.location.search).get('check')
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -9,6 +10,6 @@ import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {signToken ? <Sign token={signToken} /> : <App />}
+    {checkToken ? <Sign token={checkToken} report /> : signToken ? <Sign token={signToken} /> : <App />}
   </StrictMode>,
 )

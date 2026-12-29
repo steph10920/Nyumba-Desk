@@ -1,3 +1,4 @@
+import Inspection from "../components/Inspection";
 import RentIncrease from "../components/RentIncrease";
 import Documents from "../components/Documents";
 import MoveOut from "../components/MoveOut";
@@ -37,6 +38,7 @@ export default function Tenants({ d, reload }) {
   const [moving, setMoving] = useState(null);
   const [docs, setDocs] = useState(null);
   const [raising, setRaising] = useState(null);
+  const [inspecting, setInspecting] = useState(null);
   const leaseFields = [
     ["start_date", "Start", "date", [], true], ["end_date", "End", "date"], ["rent", "Monthly rent", "number", [], true],
     ["deposit", "Deposit", "number"],
@@ -155,6 +157,7 @@ export default function Tenants({ d, reload }) {
                 <Fragment key={l.id}>
                   <EditButton table="leases" row={l} fields={leaseFields} title="Edit rent and lease" label={`Lease${tag}`} onDone={reload} />
                   <button className="link" onClick={() => setContract(l)}>Agreement{tag}</button>
+                  {canAdd("leases") && <button className="link" onClick={() => setInspecting(l)}>Inspection{tag}</button>}
                   {canWrite("leases") && <button className="link" onClick={() => setRaising(l)}>Rent increase{tag}</button>}
                   {canWrite("leases") && <button className="link act" onClick={() => setMoving(l)}>Move out{tag}</button>}
                 </Fragment>
@@ -167,6 +170,8 @@ export default function Tenants({ d, reload }) {
           </>
         )}
       />
+
+      {inspecting && <Inspection d={d} lease={inspecting} onClose={() => setInspecting(null)} />}
 
       {raising && <RentIncrease d={d} lease={raising} onClose={() => setRaising(null)} onSaved={reload} />}
 

@@ -699,3 +699,10 @@ dialog.popup::backdrop { background: rgb(5 20 12 / .6); backdrop-filter: blur(2p
 .set > summary { padding: 16px 0; font-weight: 700; cursor: pointer; }
 .set-body, .set > form { display: grid; gap: 12px; padding-bottom: 16px; }
 .set-body > label input { display: block; width: 100%; }
+
+.check small { display: block; color: var(--muted); font-size: 12px; }
+.check.worse { border-left: 4px solid #c4244c; padding-left: 8px; }
+.check.worse small { color: #c4244c; }
+.seg { display: flex; gap: 8px; }
+.seg button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
