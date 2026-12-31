@@ -1,3 +1,4 @@
+import RowMenu from "../components/RowMenu";
 import Inspection from "../components/Inspection";
 import RentIncrease from "../components/RentIncrease";
 import Documents from "../components/Documents";
@@ -149,7 +150,7 @@ export default function Tenants({ d, reload }) {
           )],
         ]}
         actions={(t) => (
-          <>
+          <RowMenu title={t.name}>
             <EditButton table="tenants" row={t} fields={fields} title="Edit tenant" label="Tenant" onDone={reload} />
             {t.mine.map((l) => {
               const tag = t.mine.length > 1 ? ` (${unitName(d, find(d, "units", l.unit_id))})` : "";
@@ -167,7 +168,7 @@ export default function Tenants({ d, reload }) {
             {!t.mine.length && canAdd("leases") && <button className="link act" onClick={() => setAssigning(t)}>Assign house</button>}
             <DeleteButton table="tenants" id={t.id} onDone={reload} onError={setErr}
               warn="Delete this tenant? This is blocked while they have lease records." />
-          </>
+          </RowMenu>
         )}
       />
 

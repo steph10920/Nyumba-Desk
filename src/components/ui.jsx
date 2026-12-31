@@ -59,5 +59,5 @@ export function DeleteButton({ table, id, onDone, onError, warn = "Delete this r
     if (error) onError?.(error.code === "23503" ? "This cannot be deleted because other records, such as a lease, payment or bill, depend on it." : error.message);
     else onDone();
   };
-  return <button className="link" onClick={go}>Delete</button>;
+  return <button className="link danger" onClick={go}>Delete</button>;
 }

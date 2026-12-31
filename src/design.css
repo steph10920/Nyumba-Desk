@@ -81,3 +81,22 @@ th, td { padding: 14px 16px; }
   td.acts::before { display: none; }
 }
 @media print { .shell :is(.card, .tablewrap) { box-shadow: none; } }
+
+/* Row menu: a single button, with the actions listed in a sheet */
+.rowmenu { display: flex; justify-content: flex-end; }
+.rowmenu:not(.open) > .panel { display: contents; }
+.rowmenu:not(.open) > .panel > button { display: none; }
+.manage { min-height: 38px; padding: 8px 16px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.manage:hover { border-color: var(--brand); color: var(--brand); }
+.rowmenu-shade { position: fixed; inset: 0; z-index: 40; background: rgb(5 20 12 / .45); }
+.rowmenu.open > .panel { position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 32px)); max-height: 80dvh; overflow: auto; display: flex; flex-direction: column; padding: 8px; border-radius: var(--r); background: var(--card); box-shadow: 0 24px 60px rgb(0 0 0 / .3); text-align: left; }
+.panel-title { margin: 0; padding: 12px 14px; font-weight: 700; border-bottom: 1px solid var(--line); }
+.rowmenu.open > .panel > button.link.link.link { width: 100%; min-height: 46px; margin: 0; padding: 12px 14px; text-align: left; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font-size: 15px; font-weight: 500; }
+.rowmenu.open > .panel > button.link.link.link:hover { background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.rowmenu.open > .panel > button.link.link.link.danger { color: #c4244c; border-top: 1px solid var(--line); border-radius: 0; }
+.panel-close { min-height: 44px; margin-top: 6px; border: 1px solid var(--line); border-radius: var(--r-sm); background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+@media (max-width: 900px) {
+  .rowmenu { width: 100%; }
+  .manage { width: 100%; min-height: 44px; }
+  .rowmenu.open > .panel { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; border-radius: 22px 22px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
