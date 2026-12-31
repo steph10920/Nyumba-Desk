@@ -57,7 +57,9 @@ export default function Invoices({ d }) {
     const number = `INV-${month.replace("-", "")}-${String(lease.id).slice(0, 4).toUpperCase()}`;
     const house = unitName(d, unit);
     return [{ id: lease.id, number, tenant, property, house, items, after, balance: row.balance, pay: payLines(property, unit?.name) }];
-  }).filter((v) => `${v.tenant?.name} ${v.house} ${v.number}`.toLowerCase().includes(search.toLowerCase()));
+  }).filter((v) => `${v.tenant?.name} ${v.house} ${v.number}`.toLowerCase().includes(search.toLowerCase()))
+    // House order: H1, H2 ... H10, H11
+    .sort((a, b) => a.house.localeCompare(b.house, undefined, { numeric: true, sensitivity: "base" }));
 
   const [dueDay, setDueDay] = useState(5);
   useEffect(() => {
@@ -77,7 +79,7 @@ export default function Invoices({ d }) {
     };
   };
   const pdfOut = async (v) => {
-    try { await sendPdf(sheet(v)); mark(v.id, true); } catch (e) { setErr(`Could not make the PDF: ${e.message}`); }
+    try { if (await sendPdf(sheet(v))) mark(v.id, true); } catch (e) { setErr(`Could not make the PDF: ${e.message}`); }
   };
 
   const total = (v) => (v.balance < 0 ? ["Credit in your favour", -v.balance] : ["Total due", v.balance]);

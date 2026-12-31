@@ -47,8 +47,9 @@ export async function sendPdf(inv) {
   text(`Please pay by ${inv.due}. Use the payment details above and keep your confirmation message.`, 15, y + 8, { size: 9 });
 
   const name = `${inv.number}.pdf`;
-  if (!Capacitor.isNativePlatform()) return pdf.save(name);
+  if (!Capacitor.isNativePlatform()) { pdf.save(name); return true; }
   const [{ Filesystem, Directory }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
   const { uri } = await Filesystem.writeFile({ path: name, data: pdf.output("datauristring").split(",")[1], directory: Directory.Cache });
-  await Share.share({ title: name, files: [uri] }).catch(() => {}); // closing the share sheet is not an error
+  // false when the share screen is closed without choosing an app
+  return Share.share({ title: name, files: [uri] }).then(() => true, () => false);
 }
