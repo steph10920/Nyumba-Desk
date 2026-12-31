@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../supabase";
 import { Modal } from "../components/ui";
 import { payLines } from "../payment";
+import { sendPdf } from "../invoicePdf";
 import { sendWhatsApp } from "../whatsapp";
 import { find, money, monthlyStatement, thisMonth, unitName } from "../utils";
 
@@ -58,13 +59,33 @@ export default function Invoices({ d }) {
     return [{ id: lease.id, number, tenant, property, house, items, after, balance: row.balance, pay: payLines(property, unit?.name) }];
   }).filter((v) => `${v.tenant?.name} ${v.house} ${v.number}`.toLowerCase().includes(search.toLowerCase()));
 
+  const [dueDay, setDueDay] = useState(5);
+  useEffect(() => {
+    supabase.from("automation_settings").select("due_day").maybeSingle().then(({ data }) => data && setDueDay(data.due_day));
+  }, []);
+  const day = (date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  // Everything printed on one invoice, shared by the screen and the PDF
+  const sheet = (v) => {
+    const cfg = d.workspace_settings?.[0] || {};
+    const [y, m] = month.split("-");
+    return {
+      number: v.number, issued: day(new Date()), due: day(new Date(+y, +m - 1, dueDay)),
+      to: [v.tenant?.name, v.house, v.tenant?.phone].filter(Boolean),
+      from: [company, v.property?.name, v.property?.address, cfg.contact_phone].filter(Boolean),
+      pay: v.pay, items: v.items.map(([l, n]) => [l, money(n)]), after: v.after.map(([l, n]) => [l, money(n)]),
+      totalLabel: total(v)[0], total: money(total(v)[1]),
+    };
+  };
+  const pdfOut = async (v) => {
+    try { await sendPdf(sheet(v)); mark(v.id, true); } catch (e) { setErr(`Could not make the PDF: ${e.message}`); }
+  };
+
   const total = (v) => (v.balance < 0 ? ["Credit in your favour", -v.balance] : ["Total due", v.balance]);
   const whatsapp = (v) => { mark(v.id, true); sendWhatsApp(v.tenant?.phone, [
     `*${company}*`, `Invoice ${v.number}, ${monthName(month)}`, `Tenant: ${v.tenant?.name}`, `House: ${v.house}`, v.property?.address,
     " ", ...[...v.items, ...v.after].map(([label, n]) => `${label}: ${money(n)}`), `*${total(v)[0]}: ${money(total(v)[1])}*`,
     v.pay.length && " ", v.pay.length && "How to pay:", ...v.pay,
   ]); };
-  const line = ([label, n]) => <p className="row" key={label}><span>{label}</span><span>{money(n)}</span></p>;
 
   return (
     <>
@@ -90,19 +111,36 @@ export default function Invoices({ d }) {
       </div>
       {open && (
         <Modal title="Invoice" onClose={() => setOpen(null)}>
-          <div className="receipt">
-            <p className="receipt-brand">{company}</p>
-            <p><b>{open.property?.name}</b>{open.property?.address && <><br />{open.property.address}</>}</p>
-            <p>{open.number} · {monthName(month)}<br />Tenant: <b>{open.tenant?.name}</b><br />House: {open.house}</p>
-            <hr />
-            {open.items.map(line)}
-            {open.after.map(line)}
-            <hr />
-            <p className="row"><b>{total(open)[0]}</b><b>{money(total(open)[1])}</b></p>
-            {open.pay.length > 0 && <p><b>How to pay</b>{open.pay.map((l) => <span key={l}><br />{l}</span>)}</p>}
-          </div>
-          <button type="button" className="btn" onClick={() => window.print()}>Print or save PDF</button>
-          <button type="button" className="btn" onClick={() => whatsapp(open)}>Send on WhatsApp</button>
+          {(() => {
+            const inv = sheet(open);
+            const block = (title, lines) => <div><h4>{title}</h4>{lines.map((l, i) => <p key={i}>{l}</p>)}</div>;
+            const rows = [...inv.items, ...inv.after];
+            return (
+              <>
+                <div className="receipt invoice">
+                  <header>
+                    <h2>Rent invoice</h2>
+                    <dl><dt>Invoice no</dt><dd>{inv.number}</dd><dt>Issued</dt><dd>{inv.issued}</dd><dt>Due date</dt><dd>{inv.due}</dd></dl>
+                  </header>
+                  <div className="inv-two">{block("Tenant", inv.to)}{block("From", inv.from)}</div>
+                  <div className="inv-two">
+                    {inv.pay.length ? block("Payment details", inv.pay) : <div />}
+                    <div className="inv-total"><h4>{inv.totalLabel}</h4><b>{inv.total}</b></div>
+                  </div>
+                  <table>
+                    <thead><tr><th>Description</th><th>Amount</th></tr></thead>
+                    <tbody>{rows.map(([label, amount]) => <tr key={label}><td>{label}</td><td>{amount}</td></tr>)}</tbody>
+                    <tfoot><tr><td>{inv.totalLabel}</td><td>{inv.total}</td></tr></tfoot>
+                  </table>
+                  <p className="inv-note">Please pay by {inv.due}. Use the payment details above and keep your confirmation message.</p>
+                </div>
+                <button type="button" className="btn" onClick={() => pdfOut(open)}>Send or download PDF</button>
+                <button type="button" className="btn" onClick={() => whatsapp(open)}>Send as WhatsApp text</button>
+                <button type="button" className="btn" onClick={() => window.print()}>Print</button>
+                {err && <p className="err">{err}</p>}
+              </>
+            );
+          })()}
         </Modal>
       )}
     </>

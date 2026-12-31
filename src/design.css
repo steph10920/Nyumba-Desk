@@ -100,3 +100,26 @@ th, td { padding: 14px 16px; }
   .manage { width: 100%; min-height: 44px; }
   .rowmenu.open > .panel { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; border-radius: 22px 22px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
+
+.propbar { display: flex; justify-content: flex-end; margin-bottom: 14px; }
+.propbar label { display: flex; align-items: center; gap: 10px; }
+.propbar label > select { margin: 0; width: auto; min-width: 220px; max-width: 70vw; font-weight: 700; }
+@media (max-width: 900px) { .propbar label, .propbar label > select { flex: 1; width: 100%; } }
+
+/* Invoice sheet: always white, like paper */
+.invoice { background: #fff; color: #1c2422; padding: 18px; border-radius: var(--r-sm); border: 1px solid #dde5e3; font-size: 13px; }
+.invoice header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.invoice h2 { margin: 0; color: #0b6b2f; text-transform: uppercase; font-size: 24px; }
+.invoice h4 { margin: 0 0 4px; color: #0b6b2f; }
+.invoice p { margin: 2px 0; }
+.invoice dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 0; }
+.invoice dt { font-weight: 700; } .invoice dd { margin: 0; text-align: right; }
+.inv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; overflow-wrap: anywhere; }
+.inv-total { text-align: center; } .inv-total b { display: block; padding: 10px; border: 2px solid #0b6b2f; border-radius: 8px; font-size: 20px; color: #0b6b2f; }
+.invoice table { width: 100%; border-collapse: collapse; }
+.invoice :is(th, td) { display: table-cell; padding: 9px 10px; border-bottom: 1px solid #e3e9e7; text-align: left; color: #1c2422; }
+.invoice td::before { display: none; }
+.invoice tr { display: table-row; }
+.invoice :is(th, td):last-child { text-align: right; white-space: nowrap; }
+.invoice thead th, .invoice tfoot td { background: #0b6b2f; color: #fff; font-weight: 700; }
+.invoice .inv-note { margin-top: 12px; font-size: 12px; }

@@ -16,6 +16,7 @@ import Loader from "./components/Loader";
 import Agreements from "./pages/Agreements";
 import LateAlert from "./components/LateAlert";
 import Summary from "./pages/Summary";
+import { viewData } from "./view";
 import Brand from "./components/Brand";
 import Dashboard from "./pages/Dashboard";
 import Properties from "./pages/Properties";
@@ -104,6 +105,8 @@ export default function App() {
   }, [page, propertyId]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  // The property being managed; "" means all of them
+  const [only, setOnly] = useState(() => sessionStorage.getItem("only") || "");
   // With fingerprint sign-in on, the app starts locked
   const [locked, setLocked] = useState(() => !!localStorage.getItem("fingerprint"));
   const [recovering, setRecovering] = useState(RESET_LINK);
@@ -136,8 +139,9 @@ export default function App() {
       if (event === "SIGNED_OUT") {
         closePopups();
         setRecovering(false);
-        ["page", "propertyId", "tenantProperty", "lastActive"].forEach((k) => (k === "lastActive" ? localStorage : sessionStorage).removeItem(k));
+        ["page", "propertyId", "tenantProperty", "lastActive", "only"].forEach((k) => (k === "lastActive" ? localStorage : sessionStorage).removeItem(k));
         setPage("dashboard");
+        setOnly("");
         setPropertyId(null);
         setMenuOpen(false);
         window.scrollTo(0, 0);
@@ -206,7 +210,10 @@ export default function App() {
   // Remembered for the greeting on the sign-in screen
   localStorage.setItem("userName", (me.full_name || "").split(" ")[0]);
 
-  const props = { d, reload };
+  // Team, settings and the log are not tied to one property
+  const filterable = !["users", "settings", "activity", "profile", "property"].includes(current);
+  const props = { d: viewData(d, filterable ? only : ""), reload };
+  const chooseProperty = (id) => { sessionStorage.setItem("only", id); setOnly(id); };
   const inMain = MAIN.some(([k]) => k === current) || current === "property";
   const isOn = (k) => current === k || (k === "properties" && current === "property") || (k === "profile" && !inMain);
   const menu = MAIN.filter(([k]) => k === "profile" || allowed.includes(k));
@@ -219,7 +226,7 @@ export default function App() {
     deposits: <Deposits {...props} />,
     expenses: <Expenses {...props} />,
     activity: <Activity {...props} />,
-    dashboard: <><LateAlert d={d} go={setPage} /><Dashboard {...props} openProperty={openProperty} go={setPage} /></>,
+    dashboard: <><LateAlert d={props.d} go={setPage} /><Dashboard {...props} openProperty={openProperty} go={setPage} /></>,
     properties: <Properties {...props} openProperty={openProperty} />,
     property: <PropertyDetail {...props} id={propertyId} back={() => setPage("properties")} />,
     tenants: <Tenants {...props} />,
@@ -259,6 +266,16 @@ export default function App() {
         </div>
 
         <main>
+          {filterable && d.properties.length > 1 && (
+            <div className="propbar">
+              <label>Property
+                <select value={only} onChange={(e) => chooseProperty(e.target.value)} aria-label="Property">
+                  <option value="">All properties</option>
+                  {viewData(d, "").properties.map((p) => <option key={p.id} value={String(p.id)}>{p.name}</option>)}
+                </select>
+              </label>
+            </div>
+          )}
           {me.role === "admin" && d.workspace_settings.length === 0 && current !== "settings" && (
             <div className="banner gain">
               <b>Finish setting up your account</b>
