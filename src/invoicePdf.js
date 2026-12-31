@@ -3,7 +3,9 @@ import { Capacitor } from "@capacitor/core";
 
 export async function sendPdf(inv) {
   const { jsPDF } = await import("jspdf");
-  const pdf = new jsPDF({ unit: "mm", format: "a4" });
+  // A5 landscape (half of A4). The page only grows if there are many lines.
+  const height = Math.max(148, 122 + 7 * (inv.items.length + inv.after.length));
+  const pdf = new jsPDF({ unit: "mm", format: [210, height], orientation: "landscape" });
   const green = [11, 107, 47];
   const text = (t, x, y, { size = 10, bold, colour = [30, 30, 30], align } = {}) => {
     pdf.setFont("helvetica", bold ? "bold" : "normal");
@@ -16,33 +18,33 @@ export async function sendPdf(inv) {
     lines.forEach((l, i) => text(pdf.splitTextToSize(String(l), 85)[0], x, y + 6 + i * 5));
   };
 
-  text("RENT INVOICE", 15, 22, { size: 24, bold: true, colour: green });
+  text("RENT INVOICE", 15, 18, { size: 22, bold: true, colour: green });
   [["Invoice no", inv.number], ["Issued", inv.issued], ["Due date", inv.due]].forEach(([k, v], i) => {
-    text(k, 140, 16 + i * 6, { bold: true });
-    text(v, 195, 16 + i * 6, { align: "right" });
+    text(k, 140, 12 + i * 6, { bold: true });
+    text(v, 195, 12 + i * 6, { align: "right" });
   });
-  block("TENANT", inv.to, 15, 42);
-  block("FROM", inv.from, 110, 42);
-  if (inv.pay.length) block("PAYMENT DETAILS", inv.pay, 15, 72);
-  text(inv.totalLabel.toUpperCase(), 160, 72, { bold: true, align: "center" });
-  pdf.setDrawColor(...green).rect(125, 76, 70, 16);
-  text(inv.total, 160, 87, { size: 18, bold: true, colour: green, align: "center" });
+  block("TENANT", inv.to, 15, 34);
+  block("FROM", inv.from, 110, 34);
+  if (inv.pay.length) block("PAYMENT DETAILS", inv.pay, 15, 62);
+  text(inv.totalLabel.toUpperCase(), 160, 60, { bold: true, align: "center" });
+  pdf.setDrawColor(...green).rect(125, 63, 70, 15);
+  text(inv.total, 160, 73, { size: 18, bold: true, colour: green, align: "center" });
 
-  let y = 108;
+  let y = 90;
   const bar = (label, value) => {
     pdf.setFillColor(...green).rect(15, y - 6, 180, 9, "F");
     text(label, 19, y, { bold: true, colour: [255, 255, 255] });
     text(value, 191, y, { bold: true, colour: [255, 255, 255], align: "right" });
-    y += 10;
+    y += 8;
   };
   bar("DESCRIPTION", "AMOUNT");
   [...inv.items, ...inv.after].forEach(([label, amount]) => {
     text(label, 19, y);
     text(amount, 191, y, { align: "right" });
-    pdf.setDrawColor(225).line(15, y + 3, 195, y + 3);
-    y += 9;
+    pdf.setDrawColor(225).line(15, y + 2.5, 195, y + 2.5);
+    y += 7;
   });
-  y += 4;
+  y += 3;
   bar(inv.totalLabel.toUpperCase(), inv.total);
   text(`Please pay by ${inv.due}. Use the payment details above and keep your confirmation message.`, 15, y + 8, { size: 9 });
 
