@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
 
   // Rent still owed, counting months up to and including the given date
   const owed = async (l: any, upTo: Date) => {
-    const start = new Date(l.start_date || l.created_at);
+    const start = new Date(l.bill_from || l.start_date || l.created_at);
     const end = l.end_date && new Date(l.end_date) < upTo ? new Date(l.end_date) : upTo;
     const months = Math.max((end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1, 0);
     const [pays, offs] = await Promise.all([

@@ -16,8 +16,10 @@ export const occupancy = (d, unitId) => {
 // Rent and garbage fee that applied in a month ("YYYY-MM"): old amounts are kept in rent_history
 export const rateAt = (l, month) =>
   l.next_rent_from && month >= l.next_rent_from ? { ...l, rent: l.next_rent } : (l.rent_history || []).find((h) => month < h.before) || l;
+// Billing can start later than move-in, for tenants who were paid up before the app was used
+export const billStart = (l) => new Date(l.bill_from || l.start_date || l.created_at);
 const monthKey = (l, i) => {
-  const s = new Date(l.start_date || l.created_at);
+  const s = billStart(l);
   const t = new Date(s.getFullYear(), s.getMonth() + i, 1);
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`;
 };
@@ -31,7 +33,7 @@ const monthsInclusive = (a, b) => (b.getFullYear() - a.getFullYear()) * 12 + b.g
 // "balance" is the net of the two.
 // `now` is the date to bill up to; invoices may look one month ahead
 export function leaseStats(l, payments, charges = [], writeOffs = [], now = new Date()) {
-  const start = new Date(l.start_date || l.created_at);
+  const start = billStart(l);
   const end = l.end_date && new Date(l.end_date) < now ? new Date(l.end_date) : now;
   const months = Math.max(monthsInclusive(start, end), 0);
   const sum = (rows) => rows.reduce((t, x) => t + Number(x.amount), 0);
@@ -102,14 +104,12 @@ export function rentPosition(l, d) {
 // anything dated after the last month lands in the last one.
 export function monthlyStatement(l, d, upTo) {
   const s = leaseStats(l, d.payments, d.charges, d.write_offs, upTo);
-  const start = new Date(l.start_date || l.created_at);
-  const keys = Array.from({ length: s.months }, (_, i) => {
-    const t = new Date(start.getFullYear(), start.getMonth() + i, 1);
-    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`;
-  });
+  const keys = Array.from({ length: s.months }, (_, i) => monthKey(l, i));
+  // Money paid or charged before the first billed month still has to show
+  if (!keys.length && (s.paid || s.expected || s.written)) keys.push(thisMonth());
   if (!keys.length) return { rows: [], billed: 0, paid: 0, written: 0, balance: 0 };
 
-  const rows = keys.map((month) => ({ month, rent: Number(rateAt(l, month).rent) || 0, garbage: Number(rateAt(l, month).garbage_fee || 0), water: 0, other: 0, paid: 0, written: 0 }));
+  const rows = keys.map((month) => ({ month, rent: s.months ? Number(rateAt(l, month).rent) || 0 : 0, garbage: s.months ? Number(rateAt(l, month).garbage_fee || 0) : 0, water: 0, other: 0, paid: 0, written: 0 }));
   const at = (date) => {
     const k = String(date || "").slice(0, 7);
     const i = keys.indexOf(k);

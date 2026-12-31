@@ -17,7 +17,7 @@ export default function OldArrears({ d, lease, onClose, onSaved }) {
     const value = Number(amount || 0);
     if (value < 0) return setMsg("The amount cannot be negative.");
     setBusy(true);
-    const started = (lease.start_date || "").slice(0, 7);
+    const started = (lease.bill_from || lease.start_date || "").slice(0, 7);
     const period = existing?.period || (started > thisMonth() ? started : thisMonth());
     const table = () => supabase.from("charges");
     const res = existing
@@ -35,7 +35,7 @@ export default function OldArrears({ d, lease, onClose, onSaved }) {
         <label>Amount owed before you started using the app (KES)
           <input type="number" min="0" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
-        <p>{existing ? `Recorded now: ${money(existing.amount)}. Enter 0 to remove it.` : "Do not include months the app already charges, from the lease start date."}</p>
+        <p>{existing ? `Recorded now: ${money(existing.amount)}. Enter 0 to remove it.` : "Do not include months the app already charges, from the first billed month."}</p>
         <button className="btn" disabled={busy}>Save</button>
         {msg && <p className="err" role="alert">{msg}</p>}
       </form>

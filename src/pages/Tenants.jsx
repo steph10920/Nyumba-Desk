@@ -43,7 +43,7 @@ export default function Tenants({ d, reload }) {
   const [inspecting, setInspecting] = useState(null);
   const [arrears, setArrears] = useState(null);
   const leaseFields = [
-    ["start_date", "Start", "date", [], true], ["end_date", "End", "date"], ["rent", "Monthly rent", "number", [], true],
+    ["start_date", "Move-in date", "date", [], true], ["bill_from", "Bill rent from (blank = move-in date)", "date"], ["end_date", "End", "date"], ["rent", "Monthly rent", "number", [], true],
     ["deposit", "Deposit", "number"],
   ];
   const info = (t) => {
@@ -100,15 +100,9 @@ export default function Tenants({ d, reload }) {
       <div className="pagehead">
         <div>
           <h2>{propertyName(propertyId) || "No property yet"}</h2>
-          <p>{all.length} registered · {count("owing")} owing rent</p>
+          <p>{totalOwed ? `${money(totalOwed)} owed` : "Nothing owed"}</p>
         </div>
         {canAdd("tenants") && propertyId !== "none" && <button className="btn" onClick={() => setAdding(true)}>+ Add tenant</button>}
-      </div>
-
-      <div className="stats">
-        <div className="stat"><span>Tenants</span><b>{all.length}</b><small>Registered in total</small></div>
-        <div className="stat"><span>Living in a unit</span><b>{all.length - count("none")}</b><small>With an active lease</small></div>
-        <div className="stat"><span>Total owed</span><b className={totalOwed ? "neg" : ""}>{money(totalOwed)}</b><small>Across {count("owing")} tenant{count("owing") === 1 ? "" : "s"}</small></div>
       </div>
 
       <div className="toolbar">

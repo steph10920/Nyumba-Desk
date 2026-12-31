@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 export default function ThemeSwitch() {
-  const [choice, setChoice] = useState(() => localStorage.getItem("theme") || "auto");
+  const [choice, setChoice] = useState(() => localStorage.getItem("theme") || "light");
   const pick = (value) => {
     localStorage.setItem("theme", value);
     window.applyTheme();

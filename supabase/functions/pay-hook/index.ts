@@ -14,7 +14,7 @@ const ORDER = ["rent", "garbage", "water", "other"];
 
 // What the tenant still owes on a lease, by type (same rules as the website)
 function balances(l: any, pays: any[], bills: any[], writeOffs: any[]) {
-  const start = new Date(l.start_date || l.created_at);
+  const start = new Date(l.bill_from || l.start_date || l.created_at);
   const now = new Date();
   const end = l.end_date && new Date(l.end_date) < now ? new Date(l.end_date) : now;
   const months = Math.max((end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth() + 1, 0);
