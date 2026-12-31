@@ -4,11 +4,9 @@ import { Modal } from "../components/ui";
 import { payLines } from "../payment";
 import { sendPdf } from "../invoicePdf";
 import { OLD_NOTE } from "../components/OldArrears";
-import { sendWhatsApp } from "../whatsapp";
 import { find, money, monthlyStatement, thisMonth, unitName } from "../utils";
 
 const LINES = [["rent", "Rent"], ["water", "Water"], ["garbage", "Garbage"], ["other", "Other charges"]];
-const monthName = (m) => new Date(`${m}-01`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
 // One invoice per tenant per month. A charge that is zero is left off.
 export default function Invoices({ d }) {
@@ -80,6 +78,7 @@ export default function Invoices({ d }) {
       from: [company, v.property?.name, v.property?.address, cfg.contact_phone].filter(Boolean),
       pay: v.pay, items: v.items.map(([l, n]) => [l, money(n)]), after: v.after.map(([l, n]) => [l, money(n)]),
       totalLabel: total(v)[0], total: money(total(v)[1]),
+      note: `Please pay by ${day(new Date(+y, +m - 1, dueDay))}. Use the payment details above, keep your confirmation message and share it with management${cfg.contact_phone ? ` on ${cfg.contact_phone}` : ""}.`,
     };
   };
   const pdfOut = async (v) => {
@@ -87,11 +86,6 @@ export default function Invoices({ d }) {
   };
 
   const total = (v) => (v.balance < 0 ? ["Credit in your favour", -v.balance] : ["Total due", v.balance]);
-  const whatsapp = (v) => { mark(v.id, true); sendWhatsApp(v.tenant?.phone, [
-    `*${company}*`, `Invoice ${v.number}, ${monthName(month)}`, `Tenant: ${v.tenant?.name}`, `House: ${v.house}`, v.property?.address,
-    " ", ...[...v.items, ...v.after].map(([label, n]) => `${label}: ${money(n)}`), `*${total(v)[0]}: ${money(total(v)[1])}*`,
-    v.pay.length && " ", v.pay.length && "How to pay:", ...v.pay,
-  ]); };
 
   return (
     <>
@@ -111,7 +105,7 @@ export default function Invoices({ d }) {
               <span>{v.tenant?.name}<small className="inv-no">{v.house} · {v.number}</small></span>
               <b>{money(v.balance)}</b>
             </button>
-            <button type="button" className="btn small" onClick={() => whatsapp(v)}>WhatsApp</button>
+            <button type="button" className="btn small" onClick={() => pdfOut(v)}>Send PDF</button>
           </div>
         ))}
       </div>
@@ -138,10 +132,9 @@ export default function Invoices({ d }) {
                     <tbody>{rows.map(([label, amount]) => <tr key={label}><td>{label}</td><td>{amount}</td></tr>)}</tbody>
                     <tfoot><tr><td>{inv.totalLabel}</td><td>{inv.total}</td></tr></tfoot>
                   </table>
-                  <p className="inv-note">Please pay by {inv.due}. Use the payment details above and keep your confirmation message.</p>
+                  <p className="inv-note">{inv.note}</p>
                 </div>
-                <button type="button" className="btn" onClick={() => pdfOut(open)}>Send or download PDF</button>
-                <button type="button" className="btn" onClick={() => whatsapp(open)}>Send as WhatsApp text</button>
+                <button type="button" className="btn" onClick={() => pdfOut(open)}>Send PDF</button>
                 <button type="button" className="btn" onClick={() => window.print()}>Print</button>
                 {err && <p className="err">{err}</p>}
               </>

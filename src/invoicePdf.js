@@ -46,10 +46,20 @@ export async function sendPdf(inv) {
   });
   y += 3;
   bar(inv.totalLabel.toUpperCase(), inv.total);
-  text(`Please pay by ${inv.due}. Use the payment details above and keep your confirmation message.`, 15, y + 8, { size: 9 });
+  pdf.setFontSize(9);
+  pdf.splitTextToSize(inv.note, 180).forEach((line, i) => text(line, 15, y + 8 + i * 4, { size: 9 }));
 
   const name = `${inv.number}.pdf`;
-  if (!Capacitor.isNativePlatform()) { pdf.save(name); return true; }
+  if (!Capacitor.isNativePlatform()) {
+    // Offer the browser's share screen (WhatsApp, email) where it can take files, otherwise download
+    const file = new File([pdf.output("blob")], name, { type: "application/pdf" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ title: name, files: [file] }); return true; }
+      catch (e) { if (e.name === "AbortError") return false; }
+    }
+    pdf.save(name);
+    return true;
+  }
   const [{ Filesystem, Directory }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
   const { uri } = await Filesystem.writeFile({ path: name, data: pdf.output("datauristring").split(",")[1], directory: Directory.Cache });
   // false when the share screen is closed without choosing an app
