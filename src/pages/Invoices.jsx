@@ -30,7 +30,7 @@ export default function Invoices({ d }) {
       : await supabase.from("invoice_sent").delete().eq("lease_id", id).eq("month", month);
     if (error) setErr(error.message); else loadSent();
   };
-  const company = d.workspace_settings?.[0]?.company_name || "Nyumba Hub";
+  const company = d.workspace_settings?.[0]?.company_name || "Nyumba Desk";
 
   // Rent can be invoiced a month before it falls due
   const today = new Date();

@@ -12,7 +12,7 @@ export const usesFingerprint = (userId) => native && localStorage.getItem("finge
 
 export async function confirmIdentity() {
   try {
-    await BiometricAuth.authenticate({ reason: "Sign in to Nyumba Hub", androidTitle: "Nyumba Hub", cancelTitle: "Cancel", allowDeviceCredential: true });
+    await BiometricAuth.authenticate({ reason: "Sign in to Nyumba Desk", androidTitle: "Nyumba Desk", cancelTitle: "Cancel", allowDeviceCredential: true });
     return true;
   } catch {
     return false;
@@ -30,7 +30,7 @@ export function LockScreen({ onUnlock, onPassword }) {
   useEffect(() => { unlock(); }, []); // ask as soon as the screen opens
   return (
     <div className="lock">
-      <img className="logo" src="./logo.png" alt="Nyumba Hub" />
+      <img className="logo" src="./logo.png" alt="Nyumba Desk" />
       <button className="btn" onClick={unlock}>Unlock with fingerprint</button>
       <button className="link" onClick={onPassword}>Use password instead</button>
     </div>

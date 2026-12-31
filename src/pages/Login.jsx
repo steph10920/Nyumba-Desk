@@ -82,7 +82,7 @@ export default function Login({ notice }) {
       <aside className="login-brand">
         
         <div>
-          <img className="logo" src="./logo.png" alt="Nyumba Hub. Rent Smart. Manage Better." />
+          <img className="logo" src="./logo.png" alt="Nyumba Desk. Rent Smart. Manage Better." />
           <p>Run all your rental properties from one dashboard.</p>
           <ul>{POINTS.map((p) => <li key={p}>{p}</li>)}</ul>
         </div>

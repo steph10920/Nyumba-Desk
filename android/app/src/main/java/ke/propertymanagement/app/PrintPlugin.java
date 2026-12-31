@@ -13,7 +13,7 @@ public class PrintPlugin extends Plugin {
     public void print(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             PrintManager manager = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
-            manager.print("Nyumba Hub", getBridge().getWebView().createPrintDocumentAdapter("Nyumba Hub"), null);
+            manager.print("Nyumba Desk", getBridge().getWebView().createPrintDocumentAdapter("Nyumba Desk"), null);
             call.resolve();
         });
     }

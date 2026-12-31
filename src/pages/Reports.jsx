@@ -143,7 +143,7 @@ export default function Reports({ d }) {
             <div className="card printable">
               <div className="head">
                 <div>
-                  <p className="receipt-brand">{cfg.company_name || "Nyumba Hub"}</p>
+                  <p className="receipt-brand">{cfg.company_name || "Nyumba Desk"}</p>
                   <h3>Payment statement</h3>
                 </div>
                 <span className="muted">{fmt(from)} – {fmt(to)}</span>

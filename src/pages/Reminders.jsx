@@ -60,7 +60,7 @@ export default function Reminders({ d, reload }) {
     const tenant = find(d, "tenants", r.tenant_id);
     return fill(r.paidMonth > 0 ? tpl.partial : r.bf > 0 ? tpl.overdue : tpl.due, {
       name: tenant?.name || "", unit: unitName(d, find(d, "units", r.unit_id)), amount: Math.round(r.balance).toLocaleString(), paid: Math.round(r.paidMonth).toLocaleString(),
-      company: cfg.company_name || "Nyumba Hub", contact: cfg.contact_phone || "our office",
+      company: cfg.company_name || "Nyumba Desk", contact: cfg.contact_phone || "our office",
       payment: payInfo(r),
     });
   };

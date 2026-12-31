@@ -12,7 +12,7 @@ async function check() {
     const latest = await res.json();
     if (Number(latest.versionCode) <= Number((await App.getInfo()).build)) return;
     asked = true; // once per time the app is opened
-    if (await ask(latest.notes || "A newer version of Nyumba Hub is ready.", { title: "Update available", ok: "Download" })) window.open(latest.url, "_blank");
+    if (await ask(latest.notes || "A newer version of Nyumba Desk is ready.", { title: "Update available", ok: "Download" })) window.open(latest.url, "_blank");
   } catch {
     // offline, or no version file yet: try again next time
   }

@@ -24,12 +24,12 @@ export default function Receipt({ d, payment, onClose }) {
     <Modal title="Rent receipt" onClose={onClose}>
       <div className="receipt">
         <img className="logo receipt-logo" src="./logo.png" alt="" />
-        <p className="receipt-brand">{d.workspace_settings?.[0]?.company_name || "Nyumba Hub"}</p>
+        <p className="receipt-brand">{d.workspace_settings?.[0]?.company_name || "Nyumba Desk"}</p>
         <h3>Rent receipt</h3>
         <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>
       <button className="btn" onClick={() => window.print()}>Print receipt</button>
-      <button className="btn" onClick={() => sendWhatsApp(tenant?.phone, [`${d.workspace_settings?.[0]?.company_name || "Nyumba Hub"}: payment receipt`, ...rows.map(([k, v]) => `${k}: ${v}`)])}>Send on WhatsApp</button>
+      <button className="btn" onClick={() => sendWhatsApp(tenant?.phone, [`${d.workspace_settings?.[0]?.company_name || "Nyumba Desk"}: payment receipt`, ...rows.map(([k, v]) => `${k}: ${v}`)])}>Send on WhatsApp</button>
     </Modal>
   );
 }
