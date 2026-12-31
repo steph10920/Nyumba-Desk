@@ -30,8 +30,13 @@ export default function Invoices({ d }) {
   };
   const company = d.workspace_settings?.[0]?.company_name || "Nyumba Hub";
 
+  // Rent can be invoiced a month before it falls due
+  const today = new Date();
+  const upTo = new Date(today.getFullYear(), today.getMonth() + 2, 0); // last day of next month
+  const lastMonth = upTo.toLocaleDateString("en-CA").slice(0, 7);
   const invoices = d.leases.flatMap((lease) => {
-    const rows = monthlyStatement(lease, d).rows;
+    if (month > thisMonth() && lease.status !== "active") return [];
+    const rows = monthlyStatement(lease, d, upTo).rows;
     const i = rows.findIndex((r) => r.month === month);
     if (i < 0) return [];
     const row = rows[i];
@@ -65,13 +70,13 @@ export default function Invoices({ d }) {
     <>
       <div className="pagehead"><div><h2>Invoices</h2><p>{invoices.filter((v) => sent.includes(v.id)).length} of {invoices.length} sent</p></div></div>
       <div className="toolbar">
-        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month" />
+        <input type="month" max={lastMonth} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month" />
         <input placeholder="Search tenant or house…" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       <label className="remember"><input type="checkbox" checked={unsentOnly} onChange={(e) => setUnsentOnly(e.target.checked)} /> Show only those not sent</label>
       {err && <p className="err">{err}</p>}
       <div className="card">
-        {invoices.length === 0 && <p>No invoices for this month.</p>}
+        {invoices.length === 0 && <p>{month > lastMonth ? "Invoices can be made up to next month." : "No invoices for this month."}</p>}
         {invoices.filter((v) => !unsentOnly || !sent.includes(v.id)).map((v) => (
           <div className="runrow" key={v.id}>
             <input type="checkbox" checked={sent.includes(v.id)} onChange={(e) => mark(v.id, e.target.checked)} aria-label={`Sent to ${v.tenant?.name}`} />

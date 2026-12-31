@@ -29,9 +29,9 @@ const monthsInclusive = (a, b) => (b.getFullYear() - a.getFullYear()) * 12 + b.g
 // "owed" is real debt (each category's positive balance, never offset by credit in another category).
 // "credit" is money held in categories where the tenant has paid more than was billed.
 // "balance" is the net of the two.
-export function leaseStats(l, payments, charges = [], writeOffs = []) {
+// `now` is the date to bill up to; invoices may look one month ahead
+export function leaseStats(l, payments, charges = [], writeOffs = [], now = new Date()) {
   const start = new Date(l.start_date || l.created_at);
-  const now = new Date();
   const end = l.end_date && new Date(l.end_date) < now ? new Date(l.end_date) : now;
   const months = Math.max(monthsInclusive(start, end), 0);
   const sum = (rows) => rows.reduce((t, x) => t + Number(x.amount), 0);
@@ -100,8 +100,8 @@ export function rentPosition(l, d) {
 // Positive balance = owed, negative = credit carried into the next month. Rows use the same month count as leaseStats,
 // so the last row's balance equals leaseStats(...).balance. Payments dated before the lease start land in the first month;
 // anything dated after the last month lands in the last one.
-export function monthlyStatement(l, d) {
-  const s = leaseStats(l, d.payments, d.charges, d.write_offs);
+export function monthlyStatement(l, d, upTo) {
+  const s = leaseStats(l, d.payments, d.charges, d.write_offs, upTo);
   const start = new Date(l.start_date || l.created_at);
   const keys = Array.from({ length: s.months }, (_, i) => {
     const t = new Date(start.getFullYear(), start.getMonth() + i, 1);
