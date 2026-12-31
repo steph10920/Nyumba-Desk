@@ -41,6 +41,8 @@ const RESET_LINK = window.location.hash.includes("type=recovery");
 
 // The everyday pages stay in the menu; everything else is under Profile
 const MAIN = [["dashboard", "Home"], ["properties", "Properties"], ["tenants", "Tenants"], ["bills", "Water"], ["payments", "Payments"], ["profile", "Profile"]];
+// Opened from buttons on the Payments page instead of from Profile
+const PAY_PAGES = ["invoices", "reminders", "mpesa", "import", "deposits"];
 const toTop = () => {
   window.scrollTo({ top: 0, behavior: "instant" });
   document.querySelector("main")?.scrollTo({ top: 0, behavior: "instant" });
@@ -214,10 +216,11 @@ export default function App() {
   const filterable = !["users", "settings", "activity", "profile", "property"].includes(current);
   const props = { d: viewData(d, filterable ? only : ""), reload };
   const chooseProperty = (id) => { sessionStorage.setItem("only", id); setOnly(id); };
-  const inMain = MAIN.some(([k]) => k === current) || current === "property";
-  const isOn = (k) => current === k || (k === "properties" && current === "property") || (k === "profile" && !inMain);
+  const underPayments = allowed.includes("payments") ? PAY_PAGES.filter((k) => allowed.includes(k)) : [];
+  const inMain = MAIN.some(([k]) => k === current) || current === "property" || underPayments.includes(current);
+  const isOn = (k) => current === k || (k === "properties" && current === "property") || (k === "payments" && underPayments.includes(current)) || (k === "profile" && !inMain);
   const menu = MAIN.filter(([k]) => k === "profile" || allowed.includes(k));
-  const more = GROUPS.map(([title, items]) => [title, items.filter(([k]) => allowed.includes(k) && !MAIN.some(([m]) => m === k))]).filter(([, items]) => items.length);
+  const more = GROUPS.map(([title, items]) => [title, items.filter(([k]) => allowed.includes(k) && !MAIN.some(([m]) => m === k) && !underPayments.includes(k))]).filter(([, items]) => items.length);
   const views = {
     profile: <Profile name={displayName} role={roleLabel(me.role)} userId={session.user.id} email={session.user.email} groups={more} go={go} Icon={Icon} />,
     agreements: <Agreements {...props} />,
@@ -281,6 +284,13 @@ export default function App() {
               <b>Finish setting up your account</b>
               <span>Add your company details and WhatsApp connection so tenants receive their account messages automatically.</span>
               <button className="link act" onClick={() => setPage("settings")}>Open settings</button>
+            </div>
+          )}
+          {underPayments.length > 0 && (current === "payments" || underPayments.includes(current)) && (
+            <div className="seg paytabs">
+              {["payments", ...underPayments].map((k) => (
+                <button key={k} aria-pressed={current === k} onClick={() => go(k)}>{GROUPS.flatMap(([, items]) => items).find(([g]) => g === k)[1]}</button>
+              ))}
             </div>
           )}
           {views[current]}

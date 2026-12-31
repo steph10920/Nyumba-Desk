@@ -123,3 +123,6 @@ th, td { padding: 14px 16px; }
 .invoice :is(th, td):last-child { text-align: right; white-space: nowrap; }
 .invoice thead th, .invoice tfoot td { background: #0b6b2f; color: #fff; font-weight: 700; }
 .invoice .inv-note { margin-top: 12px; font-size: 12px; }
+
+.paytabs { flex-wrap: wrap; margin-bottom: 16px; padding: 6px; }
+.paytabs button { flex: 1 0 auto; white-space: nowrap; }
