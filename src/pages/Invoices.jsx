@@ -10,7 +10,8 @@ const LINES = [["rent", "Rent"], ["water", "Water"], ["garbage", "Garbage"], ["o
 
 // One invoice per tenant per month. A charge that is zero is left off.
 export default function Invoices({ d }) {
-  const [month, setMonth] = useState(thisMonth);
+  const [month, setMonth] = useState(() => sessionStorage.getItem("invoiceMonth") || thisMonth());
+  useEffect(() => sessionStorage.removeItem("invoiceMonth"), []);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(null);
   const [sent, setSent] = useState([]);

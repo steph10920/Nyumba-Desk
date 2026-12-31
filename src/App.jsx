@@ -15,6 +15,7 @@ import Deposits from "./pages/Deposits";
 import Loader from "./components/Loader";
 import Agreements from "./pages/Agreements";
 import LateAlert from "./components/LateAlert";
+import InvoiceAlert from "./components/InvoiceAlert";
 import Summary from "./pages/Summary";
 import { viewData } from "./view";
 import Brand from "./components/Brand";
@@ -229,7 +230,7 @@ export default function App() {
     deposits: <Deposits {...props} />,
     expenses: <Expenses {...props} />,
     activity: <Activity {...props} />,
-    dashboard: <><LateAlert d={props.d} go={setPage} /><Dashboard {...props} openProperty={openProperty} go={setPage} /></>,
+    dashboard: <><InvoiceAlert d={props.d} go={setPage} /><LateAlert d={props.d} go={setPage} /><Dashboard {...props} openProperty={openProperty} go={setPage} /></>,
     properties: <Properties {...props} openProperty={openProperty} />,
     property: <PropertyDetail {...props} id={propertyId} back={() => setPage("properties")} />,
     tenants: <Tenants {...props} />,

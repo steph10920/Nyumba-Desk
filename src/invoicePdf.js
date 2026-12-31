@@ -21,8 +21,8 @@ export async function sendPdf(inv, phone) {
     lines.forEach((l, i) => text(pdf.splitTextToSize(String(l), 85)[0], x, y + 6 + i * 5));
   };
 
-  text("RENT INVOICE", 15, 18, { size: 22, bold: true, colour: green });
-  [["Invoice no", inv.number], ["Issued", inv.issued], ["Due date", inv.due]].forEach(([k, v], i) => {
+  text((inv.title || "Rent invoice").toUpperCase(), 15, 18, { size: 22, bold: true, colour: green });
+  (inv.meta || [["Invoice no", inv.number], ["Issued", inv.issued], ["Due date", inv.due]]).forEach(([k, v], i) => {
     text(k, 140, 12 + i * 6, { bold: true });
     text(v, 195, 12 + i * 6, { align: "right" });
   });

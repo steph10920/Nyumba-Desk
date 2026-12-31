@@ -225,10 +225,10 @@ export default function Payments({ d, reload }) {
     ))) return;
     setSaving(true);
     const row = { ...draft, paid_time: draft.paid_time || null };
-    const { error } = await supabase.from("payments").insert({ ...row, amount: Number(row.amount), reference: row.reference.toUpperCase() });
+    const { data: saved, error } = await supabase.from("payments").insert({ ...row, amount: Number(row.amount), reference: row.reference.toUpperCase() }).select().single();
     setSaving(false);
     if (error) return setErr(error.message);
-    setSms(""); setDraft(null); setAdding(false); reload();
+    setSms(""); setDraft(null); setAdding(false); reload(); setReceipt(saved);
   };
 
   const payHead = ["Date paid", "Time", "Lease", "Paid by", "Phone", "For", "Amount", "Method", "Reference", "Bank"];
@@ -335,7 +335,7 @@ export default function Payments({ d, reload }) {
 
       <details style={{ marginTop: 16 }}>
         <summary>Enter manually instead</summary>
-        <AddForm table="payments" button="Record payment" onDone={() => { reload(); setAdding(false); }} fields={fields(opts(leaseChoices))} />
+        <AddForm table="payments" button="Record payment" onDone={(saved) => { reload(); setAdding(false); if (saved) setReceipt(saved); }} fields={fields(opts(leaseChoices))} />
       </details>
     </div>
   );
