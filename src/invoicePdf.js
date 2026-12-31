@@ -1,7 +1,10 @@
 // Draws the invoice as a one page PDF, then shares it from the phone or downloads it in a browser
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import { waNumber } from "./utils";
 
-export async function sendPdf(inv) {
+const WhatsAppFile = registerPlugin("WhatsAppFile");
+
+export async function sendPdf(inv, phone) {
   const { jsPDF } = await import("jspdf");
   // A5 landscape (half of A4). The page only grows if there are many lines.
   const height = Math.max(148, 122 + 7 * (inv.items.length + inv.after.length));
@@ -62,6 +65,11 @@ export async function sendPdf(inv) {
   }
   const [{ Filesystem, Directory }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
   const { uri } = await Filesystem.writeFile({ path: name, data: pdf.output("datauristring").split(",")[1], directory: Directory.Cache });
+  // Go straight to the tenant's chat; without a number or WhatsApp, use the share screen
+  const number = waNumber(phone);
+  if (number) {
+    try { await WhatsAppFile.send({ phone: number, uri }); return true; } catch { /* share screen below */ }
+  }
   // false when the share screen is closed without choosing an app
   return Share.share({ title: name, files: [uri] }).then(() => true, () => false);
 }

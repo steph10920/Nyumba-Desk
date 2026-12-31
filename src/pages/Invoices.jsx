@@ -82,7 +82,7 @@ export default function Invoices({ d }) {
     };
   };
   const pdfOut = async (v) => {
-    try { if (await sendPdf(sheet(v))) mark(v.id, true); } catch (e) { setErr(`Could not make the PDF: ${e.message}`); }
+    try { if (await sendPdf(sheet(v), v.tenant?.phone)) mark(v.id, true); } catch (e) { setErr(`Could not make the PDF: ${e.message}`); }
   };
 
   const total = (v) => (v.balance < 0 ? ["Credit in your favour", -v.balance] : ["Total due", v.balance]);
