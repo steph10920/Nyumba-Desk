@@ -67,7 +67,7 @@ export default function Tenants({ d, reload }) {
   const rows = all
     .filter((t) => filter === "all" || t.status === filter)
     .filter((t) => !needle || `${t.name} ${t.phone || ""} ${t.email || ""}`.toLowerCase().includes(needle))
-    .sort((a, b) => (filter === "owing" ? b.balance - a.balance : order === "name" ? a.name.localeCompare(b.name) : houseOf(a).localeCompare(houseOf(b), undefined, { numeric: true })));
+    .sort((a, b) => (order === "name" ? a.name.localeCompare(b.name) : houseOf(a).localeCompare(houseOf(b), undefined, { numeric: true, sensitivity: "base" })));
 
   // First screen: pick a property
   if (propertyId !== "none" && !known(propertyId)) {

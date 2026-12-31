@@ -10,7 +10,7 @@ export function lateTenants(d, dueDay = 5) {
   return d.leases.filter((l) => l.status === "active").map((l) => {
     const balance = leaseStats(l, d.payments, d.charges, d.write_offs).balance;
     return { l, late: balance - (early ? Number(rateAt(l, thisMonth()).rent || 0) + Number(rateAt(l, thisMonth()).garbage_fee || 0) : 0) };
-  }).filter((x) => x.late > 0.5).sort((a, b) => b.late - a.late);
+  }).filter((x) => x.late > 0.5);
 }
 
 export default function LateAlert({ d, go }) {

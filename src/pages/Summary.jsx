@@ -23,7 +23,7 @@ export default function Summary({ d }) {
   const unpaid = leases.map((l) => {
     const rows = monthlyStatement(l, d).rows.filter((r) => r.month <= month);
     return { l, amount: rows.length ? rows[rows.length - 1].balance : 0 };
-  }).filter((x) => x.amount > 0.5).sort((a, b) => b.amount - a.amount);
+  }).filter((x) => x.amount > 0.5);
   const empty = units.filter((u) => !leases.some((l) => l.unit_id === u.id && (l.start_date || "").slice(0, 7) <= month
     && (l.status === "active" || (l.end_date || "").slice(0, 7) > month)));
   const costs = expenses.filter((x) => x.spent_on.startsWith(month) && chosen.some((p) => p.id === x.property_id));

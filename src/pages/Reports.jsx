@@ -77,7 +77,7 @@ export default function Reports({ d }) {
   ]);
 
   // ---------- Arrears ----------
-  const arrears = useMemo(() => activeLeases(d).filter(inProp).map(stats).sort((a, b) => b.balance - a.balance), [d, propertyId]);
+  const arrears = useMemo(() => activeLeases(d).filter(inProp).map(stats), [d, propertyId]);
   const owing = arrears.filter((l) => l.balance > 0);
   const exportArrears = () => downloadCsv("arrears-report", [
     ["Tenant", "Unit", "Rent owed", "Water owed", "Garbage owed", "Other owed", "Total balance"],

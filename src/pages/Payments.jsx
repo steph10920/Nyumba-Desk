@@ -129,8 +129,7 @@ export default function Payments({ d, reload }) {
 
   const arrears = useMemo(
     () => activeLeases(d)
-      .map((l) => ({ ...l, ...leaseStats(l, d.payments, d.charges, d.write_offs) }))
-      .sort((a, b) => b.owed - a.owed || b.balance - a.balance),
+      .map((l) => ({ ...l, ...leaseStats(l, d.payments, d.charges, d.write_offs) })),
     [d]
   );
   const ledger = useMemo(() => [...d.payments].sort((a, b) => b.paid_on.localeCompare(a.paid_on)), [d.payments]);

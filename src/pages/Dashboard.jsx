@@ -39,7 +39,7 @@ export default function Dashboard({ d, openProperty, go }) {
   const vacantShown = vacantIn ? vacant.filter((u) => String(u.property_id) === vacantIn) : vacant;
   const vacantRows = vacantIn ? vacantShown : vacantShown.slice(0, 10);
   const openMaint = d.maintenance.filter((m) => m.status !== "done").length;
-  const overdue = stats.filter((s) => s.balance > 0).sort((a, b) => b.balance - a.balance);
+  const overdue = stats.filter((s) => s.balance > 0);
   const expiring = active.filter((l) => l.end_date && daysUntil(l.end_date) <= 60).sort((a, b) => a.end_date.localeCompare(b.end_date));
   const monthLabel = new Date().toLocaleDateString("en-KE", { month: "long", year: "numeric" });
   const breakdown = (l) => [["Rent", l.parts.rent.balance], ["Water", l.parts.water.balance], ["Garbage", l.parts.garbage.balance], ["Other", l.parts.other.balance]]

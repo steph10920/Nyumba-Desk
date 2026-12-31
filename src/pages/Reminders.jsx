@@ -42,8 +42,7 @@ export default function Reminders({ d, reload }) {
 
   const rows = activeLeases(d)
     .map((l) => ({ ...l, ...rentPosition(l, d), paidMonth: paidThisMonth(l) }))
-    .filter((r) => r.balance > 0)
-    .sort((a, b) => b.balance - a.balance);
+    .filter((r) => r.balance > 0);
 
   const payInfo = (r) => {
     const unit = find(d, "units", r.unit_id);

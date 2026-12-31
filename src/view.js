@@ -14,7 +14,9 @@ export function viewData(d, propertyId) {
   const unitIds = new Set(units.map((u) => u.id));
   const tenantName = new Map(tenants.map((t) => [t.id, t.name]));
   if (chosen) leases = leases.filter((l) => unitIds.has(l.unit_id));
-  leases = [...leases].sort((a, b) => az(tenantName.get(a.tenant_id), tenantName.get(b.tenant_id)));
+  // House order (by property, then H1, H2 ... H11), so every list and dropdown built from leases follows it
+  const houseRank = new Map(units.map((u, i) => [u.id, i]));
+  leases = [...leases].sort((a, b) => (houseRank.get(a.unit_id) ?? Infinity) - (houseRank.get(b.unit_id) ?? Infinity) || az(tenantName.get(a.tenant_id), tenantName.get(b.tenant_id)));
   if (!chosen) return { ...d, properties, units, tenants, leases };
 
   const leaseIds = new Set(leases.map((l) => l.id));
