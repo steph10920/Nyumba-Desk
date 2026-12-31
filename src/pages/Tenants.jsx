@@ -22,6 +22,42 @@ function NewTenant({ propertyId, onDone }) {
   return <AddForm table="tenants" fields={TENANT_FIELDS} defaults={{ property_id: propertyId }} button="Add tenant" onDone={onDone} />;
 }
 
+// Same lease, new house: payments, deposit and balance stay with the tenant
+function MoveHouse({ d, lease, onClose, onDone }) {
+  const [unitId, setUnit] = useState("");
+  const [rent, setRent] = useState(lease.rent ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const vacant = d.units.filter((u) => !occupancy(d, u.id));
+  const choose = (id) => { setUnit(id); setRent(vacant.find((u) => String(u.id) === id)?.rent ?? lease.rent); };
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true); setErr("");
+    const changed = Number(rent) !== Number(lease.rent);
+    // A planned increase belonged to the old house's rent
+    const row = { unit_id: unitId, rent, ...(changed && lease.next_rent_from ? { next_rent: null, next_rent_from: null } : {}) };
+    const { data, error } = await supabase.from("leases").update(row).eq("id", lease.id).select("id");
+    setBusy(false);
+    if (error || !data?.length) return setErr(error?.message || "You don't have permission to move this tenant.");
+    onDone();
+  };
+  return (
+    <Modal title={`Move ${find(d, "tenants", lease.tenant_id)?.name || "tenant"} from ${unitName(d, find(d, "units", lease.unit_id))}`} onClose={onClose}>
+      <form className="add" onSubmit={save}>
+        <div className="field"><label>New house
+          <select required value={unitId} onChange={(e) => choose(e.target.value)}>
+            <option value="">Choose a vacant house…</option>
+            {vacant.map((u) => <option key={u.id} value={u.id}>{unitName(d, u)}</option>)}
+          </select>
+        </label></div>
+        <div className="field"><label>Monthly rent<input type="number" step="any" min="0" required value={rent} onChange={(e) => setRent(e.target.value)} /></label></div>
+        <button className="btn" disabled={busy}>{busy ? "Moving…" : "Move"}</button>
+      </form>
+      {err && <p className="err">{err}</p>}
+    </Modal>
+  );
+}
+
 export default function Tenants({ d, reload }) {
   const [err, setErr] = useState("");
   const [adding, setAdding] = useState(false);
@@ -38,6 +74,7 @@ export default function Tenants({ d, reload }) {
   const [contract, setContract] = useState(null);
   const [assigning, setAssigning] = useState(null);
   const [moving, setMoving] = useState(null);
+  const [shifting, setShifting] = useState(null);
   const [docs, setDocs] = useState(null);
   const [raising, setRaising] = useState(null);
   const [inspecting, setInspecting] = useState(null);
@@ -157,6 +194,7 @@ export default function Tenants({ d, reload }) {
                   {canAdd("leases") && <button className="link" onClick={() => setInspecting(l)}>Inspection{tag}</button>}
                   {canWrite("charges") && <button className="link" onClick={() => setArrears(l)}>Old arrears{tag}</button>}
                   {canWrite("leases") && <button className="link" onClick={() => setRaising(l)}>Rent increase{tag}</button>}
+                  {canWrite("leases") && <button className="link" onClick={() => setShifting(l)}>Move house{tag}</button>}
                   {canWrite("leases") && <button className="link act" onClick={() => setMoving(l)}>Move out{tag}</button>}
                 </Fragment>
               );
@@ -176,6 +214,8 @@ export default function Tenants({ d, reload }) {
       {raising && <RentIncrease d={d} lease={raising} onClose={() => setRaising(null)} onSaved={reload} />}
 
       {docs && <Documents tenant={docs} onClose={() => setDocs(null)} />}
+
+      {shifting && <MoveHouse d={d} lease={shifting} onClose={() => setShifting(null)} onDone={() => { setShifting(null); reload(); }} />}
 
       {moving && <MoveOut d={d} lease={moving} onClose={() => setMoving(null)} onDone={() => { setMoving(null); reload(); }} />}
 
