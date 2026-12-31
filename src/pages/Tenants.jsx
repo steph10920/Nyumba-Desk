@@ -1,4 +1,5 @@
 import RowMenu from "../components/RowMenu";
+import OldArrears from "../components/OldArrears";
 import Inspection from "../components/Inspection";
 import RentIncrease from "../components/RentIncrease";
 import Documents from "../components/Documents";
@@ -40,6 +41,7 @@ export default function Tenants({ d, reload }) {
   const [docs, setDocs] = useState(null);
   const [raising, setRaising] = useState(null);
   const [inspecting, setInspecting] = useState(null);
+  const [arrears, setArrears] = useState(null);
   const leaseFields = [
     ["start_date", "Start", "date", [], true], ["end_date", "End", "date"], ["rent", "Monthly rent", "number", [], true],
     ["deposit", "Deposit", "number"],
@@ -159,6 +161,7 @@ export default function Tenants({ d, reload }) {
                   <EditButton table="leases" row={l} fields={leaseFields} title="Edit rent and lease" label={`Lease${tag}`} onDone={reload} />
                   <button className="link" onClick={() => setContract(l)}>Agreement{tag}</button>
                   {canAdd("leases") && <button className="link" onClick={() => setInspecting(l)}>Inspection{tag}</button>}
+                  {canWrite("charges") && <button className="link" onClick={() => setArrears(l)}>Old arrears{tag}</button>}
                   {canWrite("leases") && <button className="link" onClick={() => setRaising(l)}>Rent increase{tag}</button>}
                   {canWrite("leases") && <button className="link act" onClick={() => setMoving(l)}>Move out{tag}</button>}
                 </Fragment>
@@ -171,6 +174,8 @@ export default function Tenants({ d, reload }) {
           </RowMenu>
         )}
       />
+
+      {arrears && <OldArrears d={d} lease={arrears} onClose={() => setArrears(null)} onSaved={reload} />}
 
       {inspecting && <Inspection d={d} lease={inspecting} onClose={() => setInspecting(null)} />}
 

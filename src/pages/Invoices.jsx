@@ -3,6 +3,7 @@ import { supabase } from "../supabase";
 import { Modal } from "../components/ui";
 import { payLines } from "../payment";
 import { sendPdf } from "../invoicePdf";
+import { OLD_NOTE } from "../components/OldArrears";
 import { sendWhatsApp } from "../whatsapp";
 import { find, money, monthlyStatement, thisMonth, unitName } from "../utils";
 
@@ -47,7 +48,10 @@ export default function Invoices({ d }) {
     const water = d.charges.find((c) => c.lease_id === lease.id && c.type === "water" && c.period === month && c.curr_reading != null);
     const brought = rows[i - 1]?.balance || 0;
     // Each entry is [label, amount]; only the ones that apply are listed
-    const items = LINES.filter(([k]) => row[k]).map(([k, label]) => [k === "water" && water ? `Water (${water.prev_reading} to ${water.curr_reading})` : label, row[k]]);
+    // Arrears from before the app was used get their own line
+    const old = d.charges.filter((c) => c.lease_id === lease.id && c.note === OLD_NOTE && c.period === month).reduce((t, c) => t + Number(c.amount), 0);
+    const items = LINES.map(([k, label]) => [k === "water" && water ? `Water (${water.prev_reading} to ${water.curr_reading})` : label, k === "other" ? row[k] - old : row[k]]).filter(([, n]) => n);
+    if (old) items.push(["Arrears from before", old]);
     const after = [
       brought > 0 && ["Arrears brought forward", brought],
       brought < 0 && ["Credit brought forward", brought],
