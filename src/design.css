@@ -126,3 +126,8 @@ th, td { padding: 14px 16px; }
 
 .paytabs { flex-wrap: wrap; margin-bottom: 16px; padding: 6px; }
 .paytabs button { flex: 1 0 auto; white-space: nowrap; }
+
+.paid-tag { color: var(--brand); font-weight: 600; padding: 0 12px; }
+/* Wide tables scroll inside the page instead of stretching it */
+.shell main { min-width: 0; }
+.shell main .card:has(table) { overflow-x: auto; }
