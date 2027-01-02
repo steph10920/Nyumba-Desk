@@ -7,11 +7,10 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Read one row
+      - name: Run a small database query
         env:
           URL: ${{ secrets.SUPABASE_URL }}
           KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          for table in profiles properties units; do
-            curl --fail --silent --show-error --max-time 30 "$URL/rest/v1/$table?select=id&limit=1" -H "apikey: $KEY" > /dev/null
-          done
+          # get_agreement is open to signed-out visitors and returns nothing for an unknown link
+          curl --fail-with-body --silent --show-error --max-time 30 "$URL/rest/v1/rpc/get_agreement?p_token=ping" -H "apikey: $KEY"
