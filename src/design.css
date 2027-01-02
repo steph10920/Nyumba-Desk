@@ -131,3 +131,8 @@ th, td { padding: 14px 16px; }
 /* Wide tables scroll inside the page instead of stretching it */
 .shell main { min-width: 0; }
 .shell main .card:has(table) { overflow-x: auto; }
+
+.signatures { break-inside: avoid; }
+.landlord-sign { display: grid; gap: 8px; max-width: 420px; margin: 12px 0; }
+.landlord-sign .pad { width: 100%; border: 1px solid #999; border-radius: 8px; touch-action: none; }
+@media print { .landlord-sign { display: none; } }

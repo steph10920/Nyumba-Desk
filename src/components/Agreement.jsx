@@ -1,4 +1,6 @@
 import AgreementText from "./AgreementText";
+import SignaturePad from "./SignaturePad";
+import { usePerms } from "../permissions";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "../supabase";
@@ -17,7 +19,7 @@ export async function buildBody(d, lease) {
         location: own.data.location, house_no: unit ? unitName(d, unit) : "______",
         start_date: y ? `${day}/${m}/${y}` : "______", rent: lease.rent ? money(lease.rent) : "______",
         deposit: lease.deposit ? money(lease.deposit) : "______",
-        garbage_fee: lease.garbage_fee || "______", water_rate: lease.water_rate || "______",
+        garbage_fee: lease.garbage_fee || "______", water_rate: Number(lease.water_rate) || Number(find(d, "properties", unit?.property_id)?.water_rate) || "______",
       };
       const body = {
         landlord: own.data.landlord_name, idNo: own.data.id_no, phone: own.data.phone,
@@ -35,9 +37,20 @@ export function Agreement({ d, lease, onClose }) {
   const [problem, setProblem] = useState("");
   const [signed, setSigned] = useState(null);
   const [note, setNote] = useState("");
+  const { role } = usePerms();
+  const [signing, setSigning] = useState(false);
+  const [name, setName] = useState("");
+  const [signature, setSignature] = useState("");
+  const [version, setVersion] = useState(0);
+  const landlordSign = async (e) => {
+    e.preventDefault();
+    const { error } = await supabase.rpc("landlord_sign", { p_lease: lease.id, p_name: name, p_signature: signature });
+    if (error) return setNote(error.message);
+    setNote(""); setSigning(false); setVersion(version + 1);
+  };
   useEffect(() => {
-    if (copy) supabase.from("agreements").select("signed_name, signature, signed_at").eq("lease_id", lease.id).maybeSingle().then(({ data }) => setSigned(data));
-  }, [copy, lease.id]);
+    if (copy) supabase.from("agreements").select("*").eq("lease_id", lease.id).maybeSingle().then(({ data }) => setSigned(data));
+  }, [copy, lease.id, version]);
 
   const send = async () => {
     // The link must open the website, which the app's own address is not
@@ -71,10 +84,18 @@ export function Agreement({ d, lease, onClose }) {
       <div className="agreement-actions">
         <button className="btn" disabled={!copy} onClick={() => window.print()}>Print agreement</button>
         {copy && !signed?.signed_at && <button className="btn" onClick={send}>Send for signing</button>}
+        {signed && !signed.landlord_signature && (role === "admin" || role === "manager") && <button className="btn" onClick={() => { setName(copy.landlord || ""); setSigning(true); }}>Sign as landlord</button>}
         <button className="link" onClick={onClose}>Close</button>
       </div>
       {!copy && <p role="status">{problem || "Preparing agreement…"}</p>}
       {note && <p className="signnote" role="status">{note}</p>}
+      {signing && (
+        <form className="landlord-sign" onSubmit={landlordSign}>
+          <label>Landlord's full name<input required value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <SignaturePad onChange={setSignature} />
+          <button className="btn" disabled={!signature}>Save signature</button>
+        </form>
+      )}
       {copy && <AgreementText copy={copy} signed={signed} />}
     </div>,
     document.body,
